@@ -400,6 +400,10 @@
 				"inlineAdd": {
 					"type": "boolean",
 					"description": "Show an add row in each group (at the top when ungrouped)"
+				},
+				"startEditing": {
+					"type": "boolean",
+					"description": "The view opens in edit mode: its cells and title are changed in place, and Save writes them"
 				}
 			},
 			"additionalProperties": false

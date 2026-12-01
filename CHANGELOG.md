@@ -4,6 +4,12 @@ All notable changes to `@dforge-core/dforge-mcp`. This project uses semver-ish
 `0.1.0-rc.N` pre-release tags; the published version is set at publish time via
 the release workflow, so committed `package.json` versions are placeholders.
 
+## Unreleased
+
+**Skills synced with dForge-core.** `manifest.md`: a module ships its default dashboard in `ui/dashboards.json` (at most 10 tiles on the 12-column grid, tile types and the `config` of each, translatable labels). `data-views.md`: `startEditing` on a `checklist` view. `@dforge-core/metadata` 0.0.64 (vendored `dashboards.schema.json` and `startEditing` in the data-views schema).
+
+**Module tests report the failed step.** `dforge-module-test`: a step that fails and that no `error` or `refused` expects now fails the test with its own error (`A step failed with CODE: message`) before any `count` or `record` check reads the data; `error` and `refused` are checked first (core #1763). Needs a `@dforge-core/dforge-cli` that carries the fix.
+
 ## 0.2.64 - 2026-11-27
 
 **Skills synced with dForge-core.** `data-views.md`: the `checklist` view type and a set column shown as a checklist on a card (`fieldTypeCd: "checklist"`, or `sets.<column>` in `ui/card_layouts.json`) (core #1572); the matrix date axis takes `grain` `day`, `month`, `quarter` or `year`, each with its own `window`, replacing the "roadmap, don't author against it" note (core #1570); `viewConfig.colorRules` on a `grid` and a `list` view (core #1752). `dforge-module-ship`: `module validate` checks a module test's `register`, `query` and `$as` against the module without a server (core #1162). `field-types.md`: `params.todo: true` marks a yes/no column as the one a checklist ticks; the `checklist` set field type (core #1572).

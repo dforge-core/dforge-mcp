@@ -123,7 +123,7 @@ See [flags.md](flags.md) for the flag string, [column-types.md](column-types.md)
 | `kanban` | Columns grouped by a status field | `groupByField` | Workflow entities with stages (deals, tickets) |
 | `gallery` | Image-forward card grid | — | Image-heavy entities (products, real estate) |
 | `tree-grid` | Hierarchical grid with expand/collapse | `parentField` (the self-referencing FK column), `labelField`, `iconField` | Tree structures (folders, categories, org charts) |
-| `checklist` | Rows with a done circle, the title and aligned columns; ticking the circle saves at once | `doneField` (an editable `todo` yes/no column, or a dropdown with `doneValue` and optional `undoneValue`), `titleField`, `groupByField`, `groupByOptions`, `collapsedGroups`, `inlineAdd` | Task and step lists |
+| `checklist` | Rows with a done circle, the title and aligned columns; ticking the circle saves at once | `doneField` (an editable `todo` yes/no column, or a dropdown with `doneValue` and optional `undoneValue`), `titleField`, `groupByField`, `groupByOptions`, `collapsedGroups`, `inlineAdd`, `startEditing` | Task and step lists |
 | `calendar` | Calendar display of date-based records | `dateField`, `titleField` | Schedules, due dates, events |
 | `matrix` | Pivot grid: `rowAxis` × `colAxis`, one value-source record per cell | `rowAxis`, `colAxis`, `cell` | Cross-tab data: P&L (accounts × periods), timesheets (tasks × days), budgets (categories × months) |
 | `card` | Single-record detail view | — | Record detail pages (implicit — every entity has one) |
@@ -184,6 +184,7 @@ and a header click folds its group away. Every key is optional; without them the
 - `collapsedGroups`: values of `groupByField` whose groups start folded. It needs a valid `groupByField`, and for a
   dropdown each entry must be one of its option values.
 - `inlineAdd` (`list` only): an add row in each group, or at the top when ungrouped.
+- `startEditing` (`checklist` only): the view opens in edit mode, where cells and title are changed in place and Save writes them.
 
 The install refuses a view that breaks these rules, and `dforge_module_validate` reports it first. The default is a
 single level. A user can stack more levels (priority, then status) from the gear menu; that choice lives in their

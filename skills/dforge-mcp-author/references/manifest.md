@@ -76,6 +76,20 @@ The manifest lists every file in the package by logical key. The installer reads
 | `secrets` | object | `{ "<code>": { "label", "description"? } }`: the secrets the module's code reads. See **Declaring secrets** below. |
 | `features` | string[] | Opt-in platform behaviours this package was authored for, e.g. `["report-security"]`. Absent/empty = the pre-feature behaviour. See **Feature opt-ins** below. |
 
+### Default dashboard (`ui/dashboards.json`)
+
+A module may ship the dashboard its root folder opens with. There is no manifest key: the file is read from `ui/dashboards.json`. Schema: `dashboards.schema.json`.
+
+```json
+{ "parts": [ { "type": "kpi", "x": 0, "y": 0, "w": 3, "h": 2, "config": { "entityCd": "crm.opportunity", "query": { }, "metrics": [ ] } } ] }
+```
+
+- At most 10 tiles on a 12-column grid (a row is 80px). Tiles must not overlap and `x + w` must be ≤ 12.
+- `type` is `kpi`, `chart`, `pivot`, `markdown` or `section-header`. A data tile (`kpi`, `chart`, `pivot`) carries `entityCd` and the `query.run` body in `config`, plus its viz config: `metrics` for a KPI, `chartType` / `categoryCol` / `valueCol` / `agg` for a chart, a report pivot config for a pivot.
+- A KPI metric's `label` and a chart's `title` are a string or a language map (`{ "en": "Open Pipeline", "de": "Offene Pipeline" }`). A header left out, or a language the map does not name, is generated from metadata in the user's language.
+- Install replaces the module's default tiles and never touches a user's own copy. A bridge module has no folder, so it ships none.
+- Pack checks the file's shape and entities, not the columns a tile query names, so run the module test against demo data.
+
 ## Declaring secrets
 
 A module whose code reads a secret (`getSecret('x')`, a webhook's `secretCd`, `fetchMail({ secret: 'x' })`) lists it under `secrets`. The admin Secrets page shows each as a slot to fill, and again under every module that imports this one's functions (`deps/<module>.json` `"functions"`).

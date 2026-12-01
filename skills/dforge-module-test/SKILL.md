@@ -105,8 +105,11 @@ last.
 Steps run in order, as the signed-in admin. `insert`, `update`, `delete`, `action`
 (`record`, or `records` for a batch, plus `params`). A step that fails stops the rest and
 rolls its transaction back, so expectations after it see the data as before the step —
-that is how "refused and nothing changed" is tested. If no `error` or `refused` expects
-the failure, the test fails.
+that is how "refused and nothing changed" is tested. `error` and `refused` are checked
+first, so a step that failed with a different error than the one expected is reported as
+that, even when a `count` or `record` listed before it would also fail. If none expects the
+failure, the test fails with `A step failed with CODE: message` and the other expectations
+are not checked, because the steps after the failure did not run.
 
 ### `expect`
 

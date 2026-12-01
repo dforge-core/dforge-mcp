@@ -1,0 +1,35 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "dForge Module Default Dashboard",
+	"description": "The dashboard a module's root folder opens with until a user edits it (ui/dashboards.json). A user's first edit copies these tiles into their own dashboard; reinstalling the module replaces the defaults and never touches a user's copy.",
+	"type": "object",
+	"required": ["parts"],
+	"additionalProperties": false,
+	"properties": {
+		"parts": {
+			"type": "array",
+			"maxItems": 10,
+			"description": "At most 10 tiles, the cap on any dashboard. Tiles sit on a 12-column grid and must not overlap.",
+			"items": {
+				"type": "object",
+				"required": ["type", "x", "y", "w", "h", "config"],
+				"additionalProperties": false,
+				"properties": {
+					"type": {
+						"type": "string",
+						"enum": ["kpi", "chart", "pivot", "markdown", "section-header"],
+						"description": "kpi, chart and pivot run an embedded query in the module's root folder, under the viewer's rights. markdown and section-header read nothing."
+					},
+					"x": { "type": "integer", "minimum": 0, "maximum": 11, "description": "Column, 0-based." },
+					"y": { "type": "integer", "minimum": 0, "description": "Row, 0-based. A row is 80px." },
+					"w": { "type": "integer", "minimum": 1, "maximum": 12, "description": "Columns spanned; x + w <= 12." },
+					"h": { "type": "integer", "minimum": 1, "maximum": 24, "description": "Rows spanned. A kpi needs 2, a chart 3 or more." },
+					"config": {
+						"type": "object",
+						"description": "kpi: { entityCd, query, metrics } (a metric's label is a string, or a map of language code to text such as { 'en': 'Open Pipeline', 'de': 'Offene Pipeline' }; a chart title may be one too. A header left out, or a language the map does not name, is generated from metadata and so follows the user's language: a chart's as '<entity or value> by <category>', a KPI's as the entity or '<Agg> of <column>' plus what the filter narrows to) — chart: { title?, entityCd, query, chartType, categoryCol, valueCol, agg } (title is the tile header) — pivot: a report pivot config plus entityCd and query (kpi and chart use the same keys as a report panel config, plus the query). entityCd is a code the module can see ('opportunity' or 'crm.opportunity'); query is the query.run body (a grouped aggregate comes back under its source column, which is what valueCol names) ({ entityCd, columns, filter?, sort? }). markdown: { body } — section-header: { title, subtitle?, icon? }."
+					}
+				}
+			}
+		}
+	}
+}
