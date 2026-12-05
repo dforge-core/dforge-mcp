@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.dforge-core/dforge-mcp",
+  "title": "dForge",
+  "description": "MCP server for dForge module authoring: scaffold, patch, validate, pack and install dForge modules.",
+  "repository": {
+    "url": "https://github.com/dforge-core/dforge-mcp",
+    "source": "github"
+  },
+  "version": "0.2.66",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@dforge-core/dforge-mcp",
+      "version": "0.2.66",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

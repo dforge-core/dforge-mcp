@@ -22,6 +22,8 @@ export function checkEmptySeedData(ctx: ValidateContext): void {
 			continue;
 		}
 		for (const f of files) {
+			// demo-data/vars.json holds the variables demo formulas read; it is not a data file.
+			if (dirName === "demo-data" && f === "vars.json") continue;
 			const where = `${dirName}/${f}`;
 			let doc: Record<string, unknown>;
 			try {

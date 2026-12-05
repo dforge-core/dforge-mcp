@@ -162,5 +162,5 @@ VS Code with the [dForge extension](https://github.com/dforge-core/dforge-editor
 - [dforge-module-build](../skills/dforge-module-build/SKILL.md) — Phases 1-5, the loading-policy table, core-rules cheat sheet, and the deterministic backtrack protocol
 - [dforge-module-ship](../skills/dforge-module-ship/SKILL.md) — Phase 6 and the install-fix loop
 - [dforge-module-test](../skills/dforge-module-test/SKILL.md) — writing, running and fixing `tests/*.test.json`
-- [README.md](../README.md) — full tool reference (35 tools) + maintainer docs
+- [README.md](../README.md) — full tool reference + maintainer docs
 - [iash44/dForge-core](https://github.com/iash44/dForge-core) — the platform itself: source of truth for the schemas + DSL conventions

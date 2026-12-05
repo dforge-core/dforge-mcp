@@ -1,6 +1,8 @@
 # @dforge-core/dforge-mcp
 
-MCP server for dForge module authoring. Exposes 38 composable tools and the canonical schemas so AI agents (Claude Code, Cursor, Zed, etc.) can drive the full module lifecycle — scaffold → entities → actions → views → security → install — through structured tool calls instead of free-form JSON generation.
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_dForge_MCP-0098FF?logo=visualstudiocode&logoColor=white)](vscode:mcp/install?%7B%22name%22%3A%22dforge%22%2C%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22%40dforge-core%2Fdforge-mcp%22%5D%7D)
+
+MCP server for dForge module authoring. Exposes composable tools and the canonical schemas so AI agents (Claude Code, Cursor, Zed, etc.) can drive the full module lifecycle — scaffold → entities → actions → views → security → install — through structured tool calls instead of free-form JSON generation.
 
 Ships with **five Claude Skills** (`skills/`): a router plus one skill per lifecycle stage — design (Phase 0), build (Phases 1-5), and ship (Phase 6) — and `dforge-1c-import` for porting a 1C infobase, with its Python toolkit. The router directory carries 25 reference files (field types, flags, traits, formulas, DSL, security, etc.) and two annotated example modules.
 
@@ -36,6 +38,21 @@ DFORGE_CLI_BINARY=/Users/me/projects/dForge-core/cli/bin/dForge.Cli
 (macOS / Linux: no extension. Windows: `dForge.Cli.exe`.) If the path doesn't exist or isn't executable the server reports an error at the first pack/install call.
 
 For AI-assisted module repair, Phase 6 is intentionally tool-driven: the skill runs `dforge_module_validate`, `dforge_module_pack`, and `dforge_module_install` itself. If install fails because the module is invalid, the install tool returns the raw CLI/server output plus `exitCode` and `command`; the AI reads that output, fixes the referenced module files, and repeats validate → pack → install. User action is needed only for environment failures such as missing CLI, missing/expired credentials, an unreachable tenant/API, permissions, or an invalid path.
+
+### VS Code
+
+Click the badge above, or add this to `.vscode/mcp.json` (workspace) or your user MCP config:
+
+```json
+{
+  "servers": {
+    "dforge": { "type": "stdio", "command": "npx", "args": ["-y", "@dforge-core/dforge-mcp"] }
+  }
+}
+```
+
+> [!NOTE]
+> **Names.** `dforge` (the key above, and in `claude mcp add dforge`) is only a local alias: the label your client shows and the prefix of tool names such as `mcp__dforge__dforge_module_plan`. The canonical identifiers are the npm package `@dforge-core/dforge-mcp` and the MCP registry name `io.github.dforge-core/dforge-mcp` (`server.json`). Keep the alias `dforge` unless you have a reason to change it: the bundled skills and docs refer to tools under that prefix.
 
 ## Install + wire into Claude Code
 
@@ -74,7 +91,7 @@ claude mcp list
 # Should show: dforge — npx -y @dforge-core/dforge-mcp — connected
 ```
 
-Or inside a Claude Code session, type `/mcp` to see all connected servers + their tools. The 38 `dforge_*` tools should be listed.
+Or inside a Claude Code session, type `/mcp` to see all connected servers + their tools. The `dforge_*` tools should be listed.
 
 ### Cursor / Zed
 
@@ -322,7 +339,7 @@ scripts/publish.sh 0.1.0-rc.N --tag latest --otp <code>
 - [ ] `@dforge-core/dforge-cli` dep is a real version (not `file:...`)
 - [ ] `pnpm typecheck` passes
 - [ ] `pnpm test` passes
-- [ ] Smoke test stdio: `tools/list` returns 38 tools
+- [ ] Smoke test stdio: `tools/list` returns the full tool set (matches the registrations in `src/server.ts`)
 - [ ] Skill updated for any new/changed tools (it's a SEPARATE artifact; users sync it manually after upgrades)
 
 ### Adding a new tool

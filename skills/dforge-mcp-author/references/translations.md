@@ -107,12 +107,18 @@ Translation files mirror the module's content structure. Each translatable objec
 | `views` | Data view labels and descriptions (`label`, `desc`) | View codes (keys from `ui/data_views.json`) → `{ label, desc }` |
 | `menus` | Menu labels: the root plus every section/leaf | Menu root key → `{ label, items: { item_code: { label } } }`. `items` is **FLAT**: every section and leaf code sits directly under the root (`menus.<menu>.items.<code>.label`); the schema forbids nested `items` inside an item |
 | `actions` | Action labels, descriptions, param labels **and param dropdown option labels** | Action codes (keys from `ui/actions.json`) → `{ label, desc, params: { param_cd: { label, options: { value: … } } } }` |
-| `reports` | Report `label`, dataset captions, param labels **and param dropdown option labels**, and **panel titles** (opt-in) | Report codes → `{ label, datasets: { ds_cd: { caption } }, params: { param_cd: { label, options: { value: … } } }, panels: { "<title as authored>": "<translation>" } }`. A report must **not** carry `description` in translations (the schema rejects it) |
+| `reports` | Report `label` and description (`desc`), dataset captions, param labels **and param dropdown option labels**, and **panel titles** (opt-in) | Report codes → `{ label, desc, datasets: { ds_cd: { caption } }, params: { param_cd: { label, options: { value: … } } }, panels: { "<title as authored>": "<translation>" } }`. A report's description is translated by `desc`; the key `description` is rejected by the schema |
 | `storedProcedures` | Result-column headers of a stored procedure (`logic/stored_procedures.json`), shared by every report bound to it | Procedure codes → `{ columns: { column_cd: { label } } }` |
 | `entities.<e>.constraints` | Check/unique constraint violation messages (opt-in — warned, not enforced) | Constraint codes → `{ message }` under the owning entity |
 | `messages` | DSL `info` / `warn` / `error` / `exit` texts (opt-in — warned, not enforced) | Exact English text → translated text |
 | `entities.<e>.fields.<f>.options` | Dropdown/radio/flags **option labels** (opt-in) | Option `value` → localized label (string) or `{ label, icon, color }` |
 | `domains` | Column domain labels **and** their shared option labels (opt-in) | Domain codes → `{ label, options: { value: … } }` |
+
+### Descriptions need a `desc` (warned, not enforced)
+
+A `description` shown beside a `label` is translated by `desc`, not by `label`: the line under a data view's title (`views.<code>.desc`), an action button's tooltip (`actions.<code>.desc`), a report's description (`reports.<code>.desc`), a setting's help text (`settings.<code>.desc`) and a register's description (`registers.<code>.desc`). Completeness enforces only labels, so a missing `desc` installs and the reader of that locale sees the English text. With `supportedLocales`, `module pack` and `dforge_module_validate` warn once per missing key, naming `translations/<locale>.json`, the key and the English text; install does not report it (core #1832). A data view that has only `description` (no `label`) uses it as its label and needs no `desc`. Whenever you write a `description` on one of these, add `desc` to every locale file in the same step.
+
+An empty `"desc": ""` is not a fallback: it is stored and the reader sees no description at all. Leave the key out to show the English text; pack and validate warn about an empty one separately.
 
 ### Constraint violation messages ARE translatable (opt-in)
 
@@ -298,7 +304,7 @@ Non-English locales are declared in `supportedLocales` (an array of `ll-CC` tags
 Every listed locale MUST have a matching `translations/<locale>.json` with a label for each translatable resource, or install fails completeness validation.
 
 ### The README in each language
-`README.md` is the English storefront page. For every non-English locale in `supportedLocales`, add `translations/README.<locale>.md` (same code as the JSON beside it, e.g. `README.de-DE.md`). The marketplace page, dforge.io and the in-app module dialog show it to a reader of that language (`de` finds `de-DE`) and fall back to `README.md` for any other. A missing file is a **warning** at `module pack` / `module validate` (`No README for de-DE: readers in that language get the English page`), never an error. Keep image and `assets/` paths as in `README.md` (relative to the package root, so one set of diagrams serves every language), leave callout markers (`> [!NOTE]`) and code untranslated, and take entity, action and role names from the locale's JSON so the page uses the words of the UI. The card text (`shortDescription`) is not translated.
+`README.md` is the English storefront page. For every non-English locale in `supportedLocales`, add `translations/README.<locale>.md` (same code as the JSON beside it, e.g. `README.de-DE.md`). The marketplace page, dforge.io and the installed module's own pages (its folder page and Administration → Modules) show it to a reader of that language (`de` finds `de-DE`) and fall back to `README.md` for any other. A module installed before core #1773 shows its translated README after a reinstall or an upgrade. A missing file is a **warning** at `module pack` / `module validate` (`No README for de-DE: readers in that language get the English page`), never an error. Keep image and `assets/` paths as in `README.md` (relative to the package root, so one set of diagrams serves every language), leave callout markers (`> [!NOTE]`) and code untranslated, and take entity, action and role names from the locale's JSON so the page uses the words of the UI. The card text (`shortDescription`) is not translated.
 
 ### Stored-procedure column headers
 

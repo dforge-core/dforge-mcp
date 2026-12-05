@@ -8,6 +8,8 @@ dForge has a **3-layer additive security model**:
 
 Roles are **additive** — a user with multiple roles gets the union of all their rights. Rights are never revoked by another role, only added.
 
+**Scripts never know about roles.** All access is expressed as rights in `security/roles.json`. No action, trigger, job or formula may ask "is the current user in role X?" and branch on it: dForge has no such pattern. To let only some people do something, put the logic behind its own action (or report) and grant `E` on it to those roles only; to restrict writes, withhold the `I`/`U`/`D` letters. If two roles need different behaviour, they run different actions.
+
 Roles are **folder-scoped** — the same role can have different effective rights in different folders, because folders define the row filter.
 
 Lives in: `security/roles.json`

@@ -77,13 +77,19 @@ Inheritance stops at a folder whose `inherit_security` is false, exactly as it d
 
 ```
 execute:
-    let cutoff = now() - days(30)
-    let drafts = query("SELECT invoice_id FROM invoice WHERE status = 'draft' AND created_date < @cutoff",
-                       { cutoff: cutoff })
-    for d in drafts {
-        callAction('archive_invoice', { invoice_id: d.invoice_id })
+    var drafts = select('invoice', {
+        columns: ['invoice_id'],
+        filter: { g: 'and', i: [
+            { c: 'status', o: '=', v: 'draft' },
+            { c: 'created_date', o: '<', v: addDays(now(), -30) }
+        ] }
+    })
+    for (var i = 0; i < drafts.length; i++) {
+        update('invoice', drafts[i].invoice_id, { status: 'archived' })
     }
 ```
+
+Walk the rows with a plain `for (var i = 0; …)` loop: `for x in …` exists only as `for x in records`. There is no `callAction()` and no `days()` (core #1809); shift a date with `addDays()`, and put logic several actions share in `logic/functions/*.dsl`.
 
 Gate the action to automation only with `canExecute: false`. The button is left in
 the toolbar but permanently **disabled**, and `action.execute` refuses the call

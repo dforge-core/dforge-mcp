@@ -152,6 +152,11 @@ describe("scaffold leftovers", () => {
 		expect(text).toContain("seed-data/a.json: has no records");
 		expect(text).toContain('"columns": []');
 	});
+
+	it("does not treat demo-data/vars.json as a data file", () => {
+		const j = run(make({ "demo-data/vars.json": { yearStart: { $f: "TODAY()" } } }));
+		expect(msgs(j.warnings)).not.toContain("demo-data/vars.json");
+	});
 });
 
 describe("dependency contracts", () => {

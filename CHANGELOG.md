@@ -4,7 +4,19 @@ All notable changes to `@dforge-core/dforge-mcp`. This project uses semver-ish
 `0.1.0-rc.N` pre-release tags; the published version is set at publish time via
 the release workflow, so committed `package.json` versions are placeholders.
 
-## Unreleased
+## 0.2.66 - 2026-12-06
+
+**Skills synced with dForge-core.** `jobs.md`: the scheduled-job action example passes `module validate` — it used a `for d in drafts` loop, `days()` and `callAction()`, none of which the DSL has (core #1809). `action-dsl.md`: a variable must not be named `old`, which is read as the pre-change value syntax. `reports.md`: a `datetime` param's formula default and its `today` / `now()` bounds are on the viewer's clock, not UTC (core #1766). `registers.md`: a `balance` register's state entity needs a unique constraint over the register's dimensions unless `autoCreate: false`; install refuses it otherwise (core #1739). `conventions.md`, `translations.md`: an installed module shows `translations/README.<locale>.md` on its folder page and under Administration → Modules, after a reinstall or an upgrade for a module installed earlier (core #1773).
+
+**Skills synced with dForge-core.** `translations.md`, `validation-checklist.md`: a description of a view, action, report, setting or register is translated by `desc`; `module pack` and `dforge_module_validate` warn about a missing or empty one in a declared locale, naming the file and key (core #1832). A report's translation takes `desc`.
+
+**Skills synced with dForge-core.** `action-dsl.md`: `insert()` / `update()` take a `printPdf()` result for a file or image column — the record gets its own copy, only the PDF's owner or an admin may use it, `update()` copies once a row matches.
+
+**`dforge_module_plan` validate keeps the build record.** Validating a built module again (after `docs/REQUIREMENTS.md` or `docs/DESIGN.md` changed, e.g. in a `begin_change` iteration) rewrote `docs/phase.json` from scratch and lost `phases` and `iterations`, so `check` reported nothing built and a declined phase was proposed again. It now keeps both (core #1772).
+
+`@dforge-core/metadata` ^0.0.65 (vendored `dashboards.schema.json`), `@dforge-core/dforge-cli` ^0.2.52.
+
+## 0.2.65 - 2026-12-01
 
 **Skills synced with dForge-core.** `manifest.md`: a module ships its default dashboard in `ui/dashboards.json` (at most 10 tiles on the 12-column grid, tile types and the `config` of each, translatable labels). `data-views.md`: `startEditing` on a `checklist` view. `@dforge-core/metadata` 0.0.64 (vendored `dashboards.schema.json` and `startEditing` in the data-views schema).
 

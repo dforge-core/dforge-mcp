@@ -244,8 +244,8 @@ The installer merges both into the report's single param set (**report level win
 | `domain` | Column domain (`domain_cd` or `module_cd.domain_cd`) supplying the control **and** the option list. Mutually exclusive with `fieldTypeCd` — declaring both is rejected at install. |
 | `label` | Display label in the parameter dialog |
 | `required` | Whether the user must fill this before running |
-| `default` | Plain value or `=`-prefixed formula (`"=NOW()"`, `"=STARTMONTH()"`, `"=TODAY()"`) |
-| `params` | Extra config — `options` for dropdowns, `link: { entity, otherKey? }` for lookups |
+| `default` | Plain value or `=`-prefixed formula (`"=NOW()"`, `"=STARTMONTH()"`, `"=TODAY()"`). On a `datetime` param the result is the viewer's time, not UTC: `=NOW()` is the current moment, `=STARTYEAR()` midnight on the viewer's clock (core #1766) |
+| `params` | Extra config — `options` for dropdowns, `link: { entity, otherKey? }` for lookups; `min` / `max` bounds, where `"today"` and `"now()"` are read on the viewer's clock (the param's own `timeZone` when it pins one) and are re-checked by the server |
 | `orderNum` | Display order in the parameter form (falls back to declaration order) |
 
 Two spellings that look right and are silently ignored: **`isRequired`** (the key is `required`, so the param installs as optional) and a **top-level `link`** (it must be nested under `params`, so the lookup installs with no autocomplete). Both are validator errors.

@@ -1,5 +1,5 @@
 import * as path from "node:path";
-import { phaseStateJson } from "../_helpers";
+import { phaseStateJson, readPhaseState } from "../_helpers";
 import { sectionBody, entityListCodes, sectionCodes } from "../design-doc";
 import { MATRIX_FORMAT_HINT, parsePermissionsMatrix } from "../permissions-matrix";
 import {
@@ -506,7 +506,13 @@ readyToScaffold: true
 			[P0.validation]: validationMd,
 			// Machine-readable gate marker — the scaffold check parses this, not the
 			// Markdown report above.
-			[P0.phaseState]: phaseStateJson({ phase: "0d", readyToScaffold: true, validatedAt: today }),
+			[P0.phaseState]: phaseStateJson({
+				// A built module is validated again after its design docs change: keep its ledger and iterations.
+				...(readPhaseState(root) ?? {}),
+				phase: "0d",
+				readyToScaffold: true,
+				validatedAt: today,
+			}),
 		},
 		nextStep:
 			"Write both files to disk. Phase 0 is complete. Now call dforge_module_create({ moduleDir, code, " +

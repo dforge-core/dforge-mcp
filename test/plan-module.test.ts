@@ -139,6 +139,23 @@ describe("CLAUDE.md ticks", () => {
 		}
 	});
 
+	it("validate on a built module keeps the phase ledger and iterations", () => {
+		identity();
+		write("docs/REQUIREMENTS.md", REQ + "mod_x");
+		write("docs/DESIGN.md", DESIGN_BASE("- category\n- product"));
+		const ledger = {
+			readyToScaffold: true,
+			phases: { "1": { completedAt: "2026-01-01" }, "2": { completedAt: "2026-01-02", skipped: true } },
+			iterations: [{ id: "it-1", note: "n", startedAt: "2026-02-01", phases: {}, closedAt: "2026-02-02" }],
+		};
+		write("docs/phase.json", JSON.stringify(ledger));
+		const v = plan({ action: "validate", checkResults: [{ check: "s", pass: true, detail: "ok" }] });
+		const written = JSON.parse(v.files["docs/phase.json"]);
+		expect(written.phases).toEqual(ledger.phases);
+		expect(written.iterations).toEqual(ledger.iterations);
+		expect(written.readyToScaffold).toBe(true);
+	});
+
 	it("check tolerates an unticked earlier box when a later one is ticked", () => {
 		identity();
 		write("CLAUDE.md", read("CLAUDE.md").replace("- [ ] **0c**", "- [x] **0c**"));

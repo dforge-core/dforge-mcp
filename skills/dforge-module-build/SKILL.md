@@ -391,6 +391,11 @@ mechanism built.
    no role can run). A trigger or job action needs no `E` for the writer: triggers run it without checking Execute. Fix the
    rights — or change the design matrix with the user — until they agree.
 
+**No role logic in scripts.** Actions, triggers, jobs and formulas must not check
+whether the current user holds a role. Every permission is a right in the role's
+`rights` (`E` on an action or report, `SIUDC` on an entity). If different roles
+must do different things, build separate actions and grant `E` per role.
+
 Rights are **additive** — multiple roles UNION, never revoke. Entities take any
 subset of `SIUDC`; actions/reports take `E`. A role is not bound to a
 folder in `roles.json` (`folder:<code>` is refused): the tenant admin assigns

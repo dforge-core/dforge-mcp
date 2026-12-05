@@ -131,6 +131,10 @@ export function checkJsonSchemas(ctx: ValidateContext): void {
 		} catch {
 			continue;
 		}
-		for (const f of files) check(`${dir}/${f}`, name);
+		for (const f of files) {
+			// demo-data/vars.json is the variables demo formulas read, not a data file.
+			if (dir === "demo-data" && f === "vars.json") continue;
+			check(`${dir}/${f}`, name);
+		}
 	}
 }

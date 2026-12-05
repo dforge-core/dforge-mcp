@@ -106,7 +106,7 @@ Remaining checklist areas: entity traits + `toString` + the FK+Reference pattern
 formula column shape; flags letters (`V I E M H` only); every entity has a
 default grid and `dataSources` at root with `"order"` as a string array; menu
 leaves use `dataViewCode` and bare icon names; every entity in at least one
-role's rights; action `script` values are bare filenames; seed PKs numeric with
+role's rights; no script checks the user's role (all access is rights in `roles.json`); action `script` values are bare filenames; seed PKs numeric with
 parents first; a `translations/<locale>.json` for every `supportedLocales` entry,
 each carrying a label for every trait-provided field and every role, and a
 `translations/README.<locale>.md` (pack and validate warn when one is missing). No English

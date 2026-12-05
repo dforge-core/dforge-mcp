@@ -127,6 +127,15 @@ cd "$REPO_ROOT"
 # ── 1. Bump version in package.json ──────────────────────────────────
 section "Bumping package.json to $VERSION"
 write_version "package.json" "$VERSION"
+# server.json (MCP registry manifest) repeats the version twice; keep it in step.
+write_version "server.json" "$VERSION"
+python3 - "$VERSION" <<'PY'
+import json,sys
+v=sys.argv[1]
+d=json.load(open("server.json"))
+for pkg in d.get("packages",[]): pkg["version"]=v
+with open("server.json","w",encoding="utf-8") as f: json.dump(d,f,indent=2,ensure_ascii=False); f.write("\n")
+PY
 ok "@dforge-core/dforge-mcp → $VERSION"
 
 # ── 2. npm auth check (skipped under OIDC in CI) ─────────────────────

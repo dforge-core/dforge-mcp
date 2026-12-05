@@ -1,7 +1,8 @@
 {
 	"name": "@dforge-core/dforge-mcp",
-	"version": "0.2.65",
-	"description": "MCP server for dForge module authoring. Exposes 35 scaffold/patch/validate/pack/install tools and schema resources so AI agents (Claude Code, Cursor, Zed) can create and ship dForge modules.",
+	"version": "0.2.66",
+	"description": "MCP server for dForge module authoring. Exposes composable scaffold/patch/validate/pack/install tools and schema resources so AI agents (Claude Code, Cursor, Zed) can create and ship dForge modules.",
+	"mcpName": "io.github.dforge-core/dforge-mcp",
 	"license": "MIT",
 	"homepage": "https://github.com/iash44/dForge-core",
 	"packageManager": "pnpm@12.14.0+sha512.c18ba6d87993d3d164cb5e8948f32b2c06ee854487e06cd8d86781342fb3e5bb4634367034711e86802baa9c37bea906ce1929ad08d70884c97d801df13389a6",
@@ -38,8 +39,8 @@
 		"install-skills": "node scripts/install-skills.mjs"
 	},
 	"dependencies": {
-		"@dforge-core/dforge-cli": "^0.2.51",
-		"@dforge-core/metadata": "^0.0.64",
+		"@dforge-core/dforge-cli": "^0.2.52",
+		"@dforge-core/metadata": "^0.0.65",
 		"@modelcontextprotocol/sdk": "^1.32.2",
 		"zod": "^4.6.7"
 	},
