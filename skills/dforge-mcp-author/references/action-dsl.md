@@ -236,10 +236,11 @@ var note = params[note]             // no quotes around param name in this DSL
 | Function | Returns | Description |
 |---|---|---|
 | `insert('entity', { field: value, … })` | Inserted row object | Insert a new record. Returns the full row including auto-filled columns (PK, audit, number sequences). Access returned fields with `result.field_name`. A file or image column takes a staged upload (`{ $tempId, fileName, mimeType }`), a `printPdf()` result, or `null` to clear it; a value naming a stored file is refused, because the file belongs to the record that holds it. |
-| `select('entity', opts?)` | Array of row objects | Structured multi-row read — see "select()" below. `opts` = `{columns, filter, orderBy, limit, offset}`, all optional. Prefer over `query()` for row-shaped reads. |
+| `select('entity', opts?)` | Array of row objects | Structured multi-row read — see "select()" below. `opts` = `{columns, filter, orderBy, limit, offset, groupBy, having}`, all optional; `columns` may hold aggregates (`'count(*) as n'`). Prefer over `query()` for row-shaped reads and for counts and sums. |
 | `update('entity', key, { field: value, … })` | Rows affected (number) | Update the row(s) matched by `key`. Refreshes update-phase server defaults (audit `last_updated` / `last_updated_by`) and coerces values like `insert()`. A value may be `{ inc: n }` instead of a literal — adds `n` to the column's CURRENT value, so concurrent callers accumulate instead of overwriting. Use it for every counter / balance / quantity. |
 | `delete('entity', key)` | Rows affected (number) | Delete the row(s) matched by `key`. |
 | `query('SQL', { arg: value })` | Array of row objects | Execute parameterized SQL. Use `@argName` placeholders. Schema-qualified table names (`crm.contact`). Access row fields with `row.field_name` or `row['field_name']`. **Escape hatch** — prefer `select()`/`update()`/`delete()` when the structured shape fits. |
+| `touched('entity')` | — | Tell the platform that raw SQL (`query()`, `callProc()`) changed this entity's rows, so open grids and cards of it refresh when the run commits. `insert()`, `update()` and `delete()` do this themselves. Call it after every raw write; an unknown entity throws. |
 | `getRecord('entity', key)` | Row object | Fetch a single record by key. Access fields with `rec.field_name` (or `rec.get('field_name')`). **Throws** a localized "not found" error if absent. |
 | `getRecordOrNull('entity', key)` | Row object or `null` | Like `getRecord`, but returns `null` instead of throwing when the row is absent — use for an expected-absence lookup, guarded with `if (rec == null)`. |
 | `preloadRef('fk_column')` | Row object | Load the referenced record for a FK column. Access its fields with `ref.get('field')`. |
@@ -275,6 +276,8 @@ var note = params[note]             // no quotes around param name in this DSL
 > `[field] = value` raises them — that one is indistinguishable from a user editing the same field,
 > and fires the entity's `update` / `status_change` triggers exactly as the grid does.
 >
+> They do refresh open grids and cards, at commit — except `query()` and `callProc()`, which the platform cannot read: call `touched('entity')` after a raw write.
+>
 > So a trigger on `b` will not see `update('b', …)` from an action bound to `a`. If `b` must react,
 > put the trigger on `a` — the entity the action is bound to — or make the change through `b`'s own
 > action. The symptom when you get this wrong is a trigger that simply never fires, with nothing in
@@ -306,9 +309,11 @@ var queued = select('comm.message', {
 
 | Option | Shape | Notes |
 |---|---|---|
-| `columns` | array of strings | Column paths. A one-hop nav path `'ref.target'` LEFT JOINs the referenced entity; `' as alias'` renames the key in the returned rows (avoids bracket-indexed `row['ref.target']` access). Formula columns are translated to SQL. Defaults to all physical columns. |
+| `columns` | array of strings | Column paths. A one-hop nav path `'ref.target'` LEFT JOINs the referenced entity; `' as alias'` renames the key in the returned rows (avoids bracket-indexed `row['ref.target']` access). Formula columns are translated to SQL. Defaults to all physical columns. An **aggregate** is `'count(*) as n'`, `'sum(path) as total'`, `avg`, `min`, `max` or `'count(distinct path) as k'` — the alias is required, `*` only with `count`. Without `groupBy` the aggregates make one row. |
+| `groupBy` | array of strings | Column paths (nav paths too) the rows are grouped by. Every plain column beside an aggregate must be listed; `groupBy` and `having` need `columns`. |
+| `having` | object | `{c, o, v}` / `{g, i}` over an **aggregate alias** (`=`, `!=`, `>`, `>=`, `<`, `<=`, `null`, `!null`), keeping the groups whose aggregate passes. A condition naming a non-aggregate throws. |
 | `filter` | object | The platform's canonical filter JSON — `{c, o, v}` conditions inside `{g, i}` groups, same operators as data views (`=`, `!=`, `>`, `in`, `start`, `contains`, `null`, `!null`, `between`, …; see `filters.md`). Nav paths work here too. |
-| `orderBy` | array of strings | Column paths; `'-'` prefix for descending (`['-message_id']`). Defaults to the PK for deterministic results. |
+| `orderBy` | array of strings | Column paths; `'-'` prefix for descending (`['-message_id']`). Defaults to the PK for deterministic results. In a grouped read: an aggregate alias or a `groupBy` column, with no default order. |
 | `limit` / `offset` | int | Positive / non-negative. |
 
 - **Fail-loud:** unlike UI filters (which drop untranslatable conditions with a warning),
@@ -319,8 +324,9 @@ var queued = select('comm.message', {
   no value here; select its FK column or a nav path (the error message says which). String
   operators on a reference column are rejected for the same reason — filter a nav path like
   `'customer.company_name'` instead.
-- `query()` remains the escape hatch for anything this shape can't express: aggregates, multi-hop
-  joins, CTEs, `FOR UPDATE`.
+- `query()` remains the escape hatch for anything this shape can't express: multi-hop joins, CTEs,
+  `FOR UPDATE`. A count, a sum, or a read that only joins one reference (`'account.account_class'` in a
+  filter) is a `select()`, not a `query()`. A module that uses aggregates needs a platform that has them.
 
 ### Register reads
 
@@ -828,7 +834,7 @@ be either.
 
 ## SQL in query() — important notes
 
-`query()` is the **escape hatch** — reach for it only when the structured built-ins can't express the read/write (aggregates, multi-hop joins, CTEs, `FOR UPDATE`). For row-shaped work prefer `select()` / `insert()` / `update()` / `delete()`: they validate entity codes against metadata, coerce values per column, and (for `insert`/`update`) maintain auto-fill and audit columns.
+**Rule: wherever `select()` / `insert()` / `update()` / `delete()` can express it, use them, not `query()`.** That includes counts and sums (`select()` aggregates), a relative change (`update()` with `{ inc: n }`), and a read that joins one reference (a nav path). Hand-written SQL names tables by hand, and a hand-qualified schema fails for a hyphenated module (`ua_accounting.x` when the schema is `ua-accounting`, core #664) — `query()` qualifies a bare table itself, and the structured built-ins resolve it from the entity code. `query()` is the **escape hatch** — reach for it only when the structured built-ins can't express the read/write (an `INSERT … ON CONFLICT` upsert, multi-hop joins, CTEs, `FOR UPDATE`, set-based `UPDATE … FROM`); after a raw write call `touched('entity')`. For row-shaped work prefer `select()` / `insert()` / `update()` / `delete()`: they validate entity codes against metadata, coerce values per column, and (for `insert`/`update`) maintain auto-fill and audit columns.
 
 > **`query()` runs on a pooled, shared connection.** Once your statement — or the
 > surrounding transaction, where there is one — finishes, that connection is
@@ -841,9 +847,11 @@ be either.
 2. **Use `@param` placeholders** for values — NEVER concatenate user input into SQL strings. The engine auto-parameterizes.
 3. **SELECT, INSERT, UPDATE, DELETE all work** via `query()`. For reads, it returns row arrays. For writes, it executes the statement.
 4. **`insert()` is preferred over `query('INSERT ...')`**, `update()`/`delete()` over `query('UPDATE/DELETE ...')`, and `select()` over `query('SELECT ...')` for module entities — raw SQL skips auto-fill (PKs, audit, number sequences) and metadata validation.
+5. **Follow every raw write with `touched('entity')`.** A `query()` that changes rows (`INSERT … ON CONFLICT`, `UPDATE … FROM`, a set-based `DELETE`) is invisible to the platform, so open grids and cards of that entity would not refresh until a reload. Call `touched('entity')` once after the write (a loop may call it after the loop); it announces the entity at commit, exactly as `insert()` / `update()` / `delete()` do. It raises no trigger or event. A `callProc()` that writes needs it too.
 
 ## Common mistakes
 
+- A raw write in `query()` (`INSERT … ON CONFLICT`, `UPDATE … FROM`) with no `touched('entity')` after it — the data is saved but open grids and cards stay stale.
 - Checking the user's role inside an action (`if (userHasRole(...)) …`, comparing against a role code, a "role" setting or a user-to-role lookup) -- **not how dForge works**. A script never depends on roles; every permission is a right on the role in `security/roles.json`. Split the behaviour into separate actions and grant `E` on each to the roles that may run it, or gate by record state in `canExecute:`. See `references/security.md`.
 - Writing an action that only reads, computes and prints (`info('Balance: ' + total)`) — **wrong shape**, not just wrong formatting. Nothing is stored, so nobody can re-read the answer. Use a report, a formula column, or write a result record. → *When an action is the wrong tool* (top of this file)
 - Writing `params.note` instead of `params[note]` — **wrong**. Use bracket syntax for params.

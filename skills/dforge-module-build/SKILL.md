@@ -235,8 +235,10 @@ check itself and put everything else behind `try`/`catch` or in an
 
 **2c Jobs** run as the system user with **no current record** — the action must
 not use `[field]` syntax. Wrap a record-context action in a thin job action that
-uses `select()`/`query()` first. `timeout` is required (≤ 3600s); over 300s you
+uses `select()` first. `timeout` is required (≤ 3600s); over 300s you
 must set `jobClass: 'long_running'`. `dforge_module_validate` flags violations.
+
+**Data access in DSL.** Use `select()` / `insert()` / `update()` / `delete()` wherever they can say it; `query()` is for upserts, CTEs, multi-hop joins and `FOR UPDATE`. Follow every raw write (`query()`, `callProc()`) with `touched('entity')` so open grids refresh. See `action-dsl.md` § SQL in query().
 
 **2d Webhooks.** For authenticated endpoints, put credentials behind
 `getSecret()` and reference them as `"Authorization": "$secret:<secret_cd>"`.

@@ -167,11 +167,11 @@ importers:
   .:
     dependencies:
       '@dforge-core/dforge-cli':
-        specifier: ^0.2.52
-        version: 0.2.52
+        specifier: ^0.2.53
+        version: 0.2.53
       '@dforge-core/metadata':
-        specifier: ^0.0.65
-        version: 0.0.65
+        specifier: ^0.0.66
+        version: 0.0.66
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
@@ -203,43 +203,43 @@ packages:
   '@clack/prompts@0.11.0':
     resolution: {integrity: sha512-pMN5FcrEw9hUkZA4f+zLlzivQSeQf5dRGJjSUbvVYDLvpKCdQx5OaknvKzgbtXOizhP+SJJJjqEbOe55uKKfAw==}
 
-  '@dforge-core/dforge-cli-darwin-arm64@0.2.52':
-    resolution: {integrity: sha512-0LvTQ0UVb2fVyet/ImhBMx/NqqmIt3uLAUI82geG5YcjpOx6uTSZrGSEgjkWu4/+zUexOuHNLiyalr95dyJUig==}
+  '@dforge-core/dforge-cli-darwin-arm64@0.2.53':
+    resolution: {integrity: sha512-qG1Brrk0gttOkZjG28i9d/wrFm+dmQMqfx3Wg8c1PFUG0Rj908Ves9U1kIfUKClSYH7r5bw+a6G0efoIF/vJZw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@dforge-core/dforge-cli-darwin-x64@0.2.52':
-    resolution: {integrity: sha512-4rpRCCVRFKwj/WjHSjFpemZzxsE5P+kZM9WNS/bsLUz4AnR4294iAusnfI6LLkW4vEnFBz2DzsDSVqcvF/owIQ==}
+  '@dforge-core/dforge-cli-darwin-x64@0.2.53':
+    resolution: {integrity: sha512-sLYjv+AnKvYVC4kNZuu6QMIIhqxGNftI6wEwWdYM88vNZEI0bvaJBNEFr9VAEhnkuDfAZCf90LHPfMtBnuuBFA==}
     cpu: [x64]
     os: [darwin]
 
-  '@dforge-core/dforge-cli-linux-arm64@0.2.52':
-    resolution: {integrity: sha512-NGELGP6MKWgCW0fZL+E7pom8HBjL3y49NMMfD1G8nxvmtEDWKGWyFSbgw1HnCy+S9n07DqEtKMd+xIH0/ifFAg==}
+  '@dforge-core/dforge-cli-linux-arm64@0.2.53':
+    resolution: {integrity: sha512-vhnbI8UeyasarT8wjnK1b5k77tJUjK++dzS1s5+w3ud+oUtf5/jnmqoNxeeSX5U+o5U2e9PKKrPpBSok36PrJw==}
     cpu: [arm64]
     os: [linux]
 
-  '@dforge-core/dforge-cli-linux-x64@0.2.52':
-    resolution: {integrity: sha512-oybG9BlllwsvFjsSBU6IL2tiZfLh0/SPdMXrVdWr26rt6HVMgDPOYdpMH/5ykk5RHkD8y+dbq7ITJ/ot0OpcSA==}
+  '@dforge-core/dforge-cli-linux-x64@0.2.53':
+    resolution: {integrity: sha512-tjPQwlmtvU7Sb0dNWrLnuXQJcISmgr3VTHEAiSdTJsy+se6kKmYwQwoptNy1VLC5zySwSCnxt03dtJS9zCYUzQ==}
     cpu: [x64]
     os: [linux]
 
-  '@dforge-core/dforge-cli-win32-arm64@0.2.52':
-    resolution: {integrity: sha512-ene0zBdoT+ax1ep5NQf81Gp1Lg+CposL0abuwr2V15ZNFyO+NgONtLTrSVwe+OeEMk87LBbNZ8t+/38t2xgxag==}
+  '@dforge-core/dforge-cli-win32-arm64@0.2.53':
+    resolution: {integrity: sha512-K1c17w+2ZKE1YJHzyrt8MOP4kZQhs7IqmrKas/WlrtjJURST6RIRMkeV//9e/agYZaQDcOBxzZItIlorwGE8Wg==}
     cpu: [arm64]
     os: [win32]
 
-  '@dforge-core/dforge-cli-win32-x64@0.2.52':
-    resolution: {integrity: sha512-FVWmM/CptiZloLtcymrs7KlwV5iQiLTw0g/iNREHinivmV64godiuvZTuXFA8i/2DvgODItjBTcp1jr+rnYHHQ==}
+  '@dforge-core/dforge-cli-win32-x64@0.2.53':
+    resolution: {integrity: sha512-XVFUN0SnPoquj4T0JISWmzFceOcgsyCPyUg4DdpN08Fw87e02Sq0ddkFLNAJfx4cOXRGAydW8wfS25AIELGvug==}
     cpu: [x64]
     os: [win32]
 
-  '@dforge-core/dforge-cli@0.2.52':
-    resolution: {integrity: sha512-jbx9XWLThOb3AXi1J6EdKgwsTAQ5RSvDtq3u4FZTR0WH5WkqE4CLNPtRW07QX6hrDdSLDSSaX6Lhqiwl7NUnkg==}
+  '@dforge-core/dforge-cli@0.2.53':
+    resolution: {integrity: sha512-63Zi+mxIjdK2/BDoFlugm1Za7fEUoQM9tbWmIzkjTVtZ0OHJyu1ffxyl2FNxI1VEVCsBpd7tmN5m12QJ1RJTAQ==}
     engines: {node: '>=18'}
     hasBin: true
 
-  '@dforge-core/metadata@0.0.65':
-    resolution: {integrity: sha512-y7lCjQgAWuHMpeVO4a+LeHVT+fSGUME7Z7wPcZ00AQqKvRLF/3nKxkJh2t8TnI4O2JT5i1iSMyJqut4DMJE6/Q==}
+  '@dforge-core/metadata@0.0.66':
+    resolution: {integrity: sha512-ZmhXWGwJFi6pL/fjkMbkhMshqZvMB23NvDQ5pAEWmPCvP2OPwOqJ8xoFOKYAv+2NXGOKdElk+YMo5sRiMd71uw==}
 
   '@emnapi/core@2.0.0-beta.2':
     resolution: {integrity: sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A==}
@@ -1650,36 +1650,36 @@ snapshots:
       picocolors: 1.1.1
       sisteransi: 1.0.5
 
-  '@dforge-core/dforge-cli-darwin-arm64@0.2.52':
+  '@dforge-core/dforge-cli-darwin-arm64@0.2.53':
     optional: true
 
-  '@dforge-core/dforge-cli-darwin-x64@0.2.52':
+  '@dforge-core/dforge-cli-darwin-x64@0.2.53':
     optional: true
 
-  '@dforge-core/dforge-cli-linux-arm64@0.2.52':
+  '@dforge-core/dforge-cli-linux-arm64@0.2.53':
     optional: true
 
-  '@dforge-core/dforge-cli-linux-x64@0.2.52':
+  '@dforge-core/dforge-cli-linux-x64@0.2.53':
     optional: true
 
-  '@dforge-core/dforge-cli-win32-arm64@0.2.52':
+  '@dforge-core/dforge-cli-win32-arm64@0.2.53':
     optional: true
 
-  '@dforge-core/dforge-cli-win32-x64@0.2.52':
+  '@dforge-core/dforge-cli-win32-x64@0.2.53':
     optional: true
 
-  '@dforge-core/dforge-cli@0.2.52':
+  '@dforge-core/dforge-cli@0.2.53':
     dependencies:
       '@clack/prompts': 0.11.0
     optionalDependencies:
-      '@dforge-core/dforge-cli-darwin-arm64': 0.2.52
-      '@dforge-core/dforge-cli-darwin-x64': 0.2.52
-      '@dforge-core/dforge-cli-linux-arm64': 0.2.52
-      '@dforge-core/dforge-cli-linux-x64': 0.2.52
-      '@dforge-core/dforge-cli-win32-arm64': 0.2.52
-      '@dforge-core/dforge-cli-win32-x64': 0.2.52
+      '@dforge-core/dforge-cli-darwin-arm64': 0.2.53
+      '@dforge-core/dforge-cli-darwin-x64': 0.2.53
+      '@dforge-core/dforge-cli-linux-arm64': 0.2.53
+      '@dforge-core/dforge-cli-linux-x64': 0.2.53
+      '@dforge-core/dforge-cli-win32-arm64': 0.2.53
+      '@dforge-core/dforge-cli-win32-x64': 0.2.53
 
-  '@dforge-core/metadata@0.0.65': {}
+  '@dforge-core/metadata@0.0.66': {}
 
   '@emnapi/core@2.0.0-beta.2':
     dependencies:

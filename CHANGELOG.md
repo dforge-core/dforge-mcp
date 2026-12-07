@@ -4,6 +4,12 @@ All notable changes to `@dforge-core/dforge-mcp`. This project uses semver-ish
 `0.1.0-rc.N` pre-release tags; the published version is set at publish time via
 the release workflow, so committed `package.json` versions are placeholders.
 
+## 0.2.67 - 2026-12-07
+
+**Skills synced with dForge-core.** `action-dsl.md`: `touched('entity')` after a raw `query()` / `callProc()` write refreshes open grids and cards at commit; `select()` takes aggregates (`'count(*) as n'`, `sum`, `avg`, `min`, `max`, `count(distinct …)`), `groupBy` and `having`; the rule is to use `select()` / `insert()` / `update()` / `delete()` wherever they can say it, because a hand-qualified schema fails for a hyphenated module (`ua_accounting.x` for `ua-accounting`, core #664). A module that calls `touched()` or uses aggregates needs a `@dforge-core/dforge-cli` that carries them, else `dforge_module_validate` reports "'touched' is not defined". `queries.md`: `having`, a top-N `limit` and `count_distinct` in `query.run`. `dforge-module-build`: the same rule.
+
+`@dforge-core/metadata` ^0.0.66, `@dforge-core/dforge-cli` ^0.2.53.
+
 ## 0.2.66 - 2026-12-06
 
 **Skills synced with dForge-core.** `jobs.md`: the scheduled-job action example passes `module validate` — it used a `for d in drafts` loop, `days()` and `callAction()`, none of which the DSL has (core #1809). `action-dsl.md`: a variable must not be named `old`, which is read as the pre-change value syntax. `reports.md`: a `datetime` param's formula default and its `today` / `now()` bounds are on the viewer's clock, not UTC (core #1766). `registers.md`: a `balance` register's state entity needs a unique constraint over the register's dimensions unless `autoCreate: false`; install refuses it otherwise (core #1739). `conventions.md`, `translations.md`: an installed module shows `translations/README.<locale>.md` on its folder page and under Administration → Modules, after a reinstall or an upgrade for a module installed earlier (core #1773).

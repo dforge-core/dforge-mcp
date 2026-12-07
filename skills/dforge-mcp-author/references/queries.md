@@ -115,7 +115,13 @@ In grouped mode, each column is an object with:
 - `agg` — aggregation: `group` (dimension), `sum`, `count`, `avg`, `min`, `max`
 - `alias` — display name for the result column
 
-At least one column must be `"agg": "group"` and at least one must be an aggregate.
+At least one column must be an aggregate; with no `group` column the result is one total row. Add `having` beside `filter` to keep only the groups whose aggregate passes:
+
+```json
+"having": { "c": "Total Value", "o": ">", "v": 10000 }
+```
+
+`having` takes the same `{c, o, v}` / `{g, i}` nodes as `filter` (`=`, `!=`, `>`, `>=`, `<`, `<=`, `null`, `!null`), over the **alias** of an aggregate column the query already selects — nothing it does not read. It runs inside the user's entity, column and row-level security. A condition naming a non-aggregate, or a `having` with no aggregate column, is refused (`INVALID_REQUEST`).
 
 ### Reference paths in columns
 
@@ -311,7 +317,7 @@ Query names and descriptions are translated in each non-English `translations/<l
 - Filters use the standard `c`/`o`/`v` format (see `references/filters.md`).
 - Module queries are **read-only** for users — they can run them and "Copy to My Queries" to modify.
 - Security is automatic — the query execution path respects entity, column, and row-level security.
-- Grouped queries need at least one `"agg": "group"` column and one aggregate column.
+- Grouped queries need at least one aggregate column; `group` columns are optional (none = one total row).
 - Reference paths go up to 2 levels deep (e.g. `"customer.country"` works, deeper may not).
 
 ## Common mistakes
@@ -319,7 +325,6 @@ Query names and descriptions are translated in each non-English `translations/<l
 - Putting SQL in the `query` object — **wrong**. Queries use the JSON format, not raw SQL. For raw SQL, use stored procedures in reports.
 - Using `"column"` instead of `"c"` in columns/filters — **wrong**. Use the short keys.
 - Forgetting `"agg"` on columns in grouped mode — a column without one is dropped from the result.
-- Only aggregates, no `group` column, expecting one total row — **runs ungrouped**, the aggregates ignored and no error. Group by a constant-valued column, or total in a `G` column or a report.
 - Writing a stored procedure to group lines and sum them — **wrong tool**. Grouping by a reference and summing an `F` column is a grouped query, and it runs under the user's entity, column and row-level security, which a stored procedure bypasses. Reach for SQL only for what the JSON cannot say (a formula over an aggregate, window functions, CTEs).
 - Navigating a reference inside an ad-hoc `formula` (`[product].[box_qty]`) — **fails**. Declare an `F` column on the entity and aggregate it by code.
 - Referencing columns from unrelated entities — queries can only traverse the root entity's references.
