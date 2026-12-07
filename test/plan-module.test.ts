@@ -156,6 +156,32 @@ describe("CLAUDE.md ticks", () => {
 		expect(written.readyToScaffold).toBe(true);
 	});
 
+	it("check answers the same before and after validate is written (core #1772)", () => {
+		identity();
+		write("docs/REQUIREMENTS.md", REQ + "mod_x");
+		write("docs/DESIGN.md", DESIGN_BASE("- category\n- product"));
+		write(
+			"docs/phase.json",
+			JSON.stringify({
+				readyToScaffold: true,
+				phases: {
+					"1": { completedAt: "2026-01-01" },
+					"2": { completedAt: "2026-01-02", skipped: true },
+					"3": { completedAt: "2026-01-03" },
+				},
+			}),
+		);
+		const before = plan({ action: "check" });
+		expect(before.currentPhase).toBe("4");
+
+		const v = plan({ action: "validate", checkResults: [{ check: "s", pass: true, detail: "ok" }] });
+		write("docs/phase.json", v.files["docs/phase.json"]);
+
+		const after = plan({ action: "check" });
+		expect(after.currentPhase).toBe(before.currentPhase);
+		expect(after.completed).toEqual(before.completed);
+	});
+
 	it("check tolerates an unticked earlier box when a later one is ticked", () => {
 		identity();
 		write("CLAUDE.md", read("CLAUDE.md").replace("- [ ] **0c**", "- [x] **0c**"));

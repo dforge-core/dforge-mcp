@@ -4,9 +4,15 @@ All notable changes to `@dforge-core/dforge-mcp`. This project uses semver-ish
 `0.1.0-rc.N` pre-release tags; the published version is set at publish time via
 the release workflow, so committed `package.json` versions are placeholders.
 
+## Unreleased
+
+**`dforge_module_plan` validate keeps the build record.** Validating a built module again (after `docs/REQUIREMENTS.md` or `docs/DESIGN.md` changed, e.g. in a `begin_change` iteration) rewrote `docs/phase.json` from scratch and lost `phases` and `iterations`, so `check` reported nothing built and a declined phase was proposed again. It now keeps both (core #1772).
+
+`@dforge-core/metadata` ^0.0.66, `@dforge-core/dforge-cli` ^0.2.53.
+
 ## 0.2.67 - 2026-12-07
 
-**Skills synced with dForge-core.** `action-dsl.md`: `touched('entity')` after a raw `query()` / `callProc()` write refreshes open grids and cards at commit; `select()` takes aggregates (`'count(*) as n'`, `sum`, `avg`, `min`, `max`, `count(distinct …)`), `groupBy` and `having`; the rule is to use `select()` / `insert()` / `update()` / `delete()` wherever they can say it, because a hand-qualified schema fails for a hyphenated module (`ua_accounting.x` for `ua-accounting`, core #664). A module that calls `touched()` or uses aggregates needs a `@dforge-core/dforge-cli` that carries them, else `dforge_module_validate` reports "'touched' is not defined". `queries.md`: `having`, a top-N `limit` and `count_distinct` in `query.run`. `dforge-module-build`: the same rule.
+**Skills synced with dForge-core.** `action-dsl.md`: a script runs on the caller's clock (the workspace's in a background run), so a `timestamp` column reads as that wall clock, is written back with its digits, and is matched by it in `update()` / `delete()` / `getRecord()` keys and `select()` filters (core #1722); `touched('entity')` after a raw `query()` / `callProc()` write refreshes open grids and cards at commit; `select()` takes aggregates (`'count(*) as n'`, `sum`, `avg`, `min`, `max`, `count(distinct …)`), `groupBy` and `having`; the rule is to use `select()` / `insert()` / `update()` / `delete()` wherever they can say it, because a hand-qualified schema fails for a hyphenated module (`ua_accounting.x` for `ua-accounting`, core #664). A module that calls `touched()` or uses aggregates needs a `@dforge-core/dforge-cli` that carries them, else `dforge_module_validate` reports "'touched' is not defined". `queries.md`: `having`, a top-N `limit` and `count_distinct` in `query.run`. `dforge-module-build`: the same rule.
 
 `@dforge-core/metadata` ^0.0.66, `@dforge-core/dforge-cli` ^0.2.53.
 
@@ -17,8 +23,6 @@ the release workflow, so committed `package.json` versions are placeholders.
 **Skills synced with dForge-core.** `translations.md`, `validation-checklist.md`: a description of a view, action, report, setting or register is translated by `desc`; `module pack` and `dforge_module_validate` warn about a missing or empty one in a declared locale, naming the file and key (core #1832). A report's translation takes `desc`.
 
 **Skills synced with dForge-core.** `action-dsl.md`: `insert()` / `update()` take a `printPdf()` result for a file or image column — the record gets its own copy, only the PDF's owner or an admin may use it, `update()` copies once a row matches.
-
-**`dforge_module_plan` validate keeps the build record.** Validating a built module again (after `docs/REQUIREMENTS.md` or `docs/DESIGN.md` changed, e.g. in a `begin_change` iteration) rewrote `docs/phase.json` from scratch and lost `phases` and `iterations`, so `check` reported nothing built and a declined phase was proposed again. It now keeps both (core #1772).
 
 `@dforge-core/metadata` ^0.0.65 (vendored `dashboards.schema.json`), `@dforge-core/dforge-cli` ^0.2.52.
 

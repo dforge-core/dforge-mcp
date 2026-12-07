@@ -269,6 +269,8 @@ var note = params[note]             // no quotes around param name in this DSL
 > type, so a `uuid` or a digits-only `varchar` key works.
 
 > **Time zone.** A zoneless `timestamptz` string in `insert()`/`update()` is read in the caller's time zone, or the workspace's in a background action, async trigger or scheduled job — the same wall clock as in the UI. See field-types.md § Date/time-backed.
+>
+> **A script runs on the caller's clock (core #1722).** The zone is the user's session zone, the workspace zone for a background action, async trigger or scheduled job, and UTC when neither is known. A `timestamp` column (zoneless) reads as that wall clock: `2026-11-18 00:00` is midnight to the script, whatever zone the server runs in. A value written back keeps its digits; a Date the script moved is written as the instant it became. `update()`, `delete()` and `getRecord()` keys, and `select()` filters (a column of the entity or of a referenced one, `widget_id.starts_at`), match a `timestamp` column by that wall clock. `timestamptz` is an instant, and `date` is unaffected. A wall clock the zone skipped (`02:30` on the spring-forward night) cannot be held by a Date, so it reads back, is written and is matched as the hour after it.
 
 > **These writes raise no events.** `insert()`, `update()`, `delete()` and `query()` are the raw
 > write layer: by design they skip folder row-filters, closed-period checks and registry state, and
