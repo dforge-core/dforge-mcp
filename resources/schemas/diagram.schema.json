@@ -2,9 +2,8 @@
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"$id": "https://dforge.dev/schemas/diagram.schema.json",
 	"title": "dForge Diagram",
-	"description": "One named entity diagram of a dForge module: docs/diagrams/<code>.json, the file name being the diagram's code. A diagram draws a chosen subset of entities, so a large module can be read one area at a time. Design-time only: the platform installs the module without reading it.",
+	"description": "One diagram of a dForge module: docs/diagrams/<code>.json, the file name being the diagram's code. Without `kind` (or with `kind: \"entities\"`) it is an entity diagram: a chosen subset of entities, so a large module can be read one area at a time (the workbench draws it; `data-model.json` also names the entities `module diagram` draws into assets/data-model.svg). With `kind: \"flow\"` it is a flow diagram that `module diagram` draws into assets/<code>.svg, once more per supported locale. Design-time only: the platform installs the module without reading it.",
 	"type": "object",
-	"required": ["entities"],
 	"properties": {
 		"$schema": {
 			"type": "string"
@@ -33,7 +32,11 @@
 		},
 		"detail": {
 			"type": "string",
-			"enum": ["conceptual", "keys", "full"],
+			"enum": [
+				"conceptual",
+				"keys",
+				"full"
+			],
 			"description": "How much of each entity to draw: `conceptual` — the name only, relations drawn entity to entity; `keys` — primary and foreign key columns; `full` — every column. Default: full."
 		},
 		"relations": {
@@ -41,6 +44,53 @@
 			"description": "Relations drawn by hand, for entities with no foreign key between them yet — a planned entity, or one not built that far. Where a real foreign key links the same two entities, the key is drawn and the relation is not.",
 			"items": {
 				"$ref": "#/$defs/diagramRelation"
+			}
+		},
+		"kind": {
+			"type": "string",
+			"enum": [
+				"entities",
+				"flow"
+			],
+			"description": "`entities` (default): an entity diagram. `flow`: lanes of steps with links, drawn to assets/<code>.svg."
+		},
+		"title": {
+			"$ref": "#/$defs/text",
+			"description": "Flow diagram: the heading of the picture. A string, or one string per locale ({ \"en-US\": …, \"de-DE\": … })."
+		},
+		"subtitle": {
+			"$ref": "#/$defs/text",
+			"description": "Flow diagram: the line under the heading."
+		},
+		"lanes": {
+			"type": "array",
+			"description": "Flow diagram: rows of steps, top to bottom — typically the statuses of one record. Steps go left to right and are joined by arrows.",
+			"items": {
+				"$ref": "#/$defs/flowLane"
+			}
+		},
+		"boxes": {
+			"type": "array",
+			"description": "Flow diagram: boxes below the lanes for what lies outside them, such as another module's entity.",
+			"items": {
+				"$ref": "#/$defs/flowBox"
+			}
+		},
+		"links": {
+			"type": "array",
+			"description": "Flow diagram: labelled arrows between a step (`lane/step`) or a box (its id) and another.",
+			"items": {
+				"$ref": "#/$defs/flowLink"
+			}
+		},
+		"legend": {
+			"type": "object",
+			"description": "Flow diagram: replaces the default legend text of a tone that the diagram uses.",
+			"propertyNames": {
+				"$ref": "#/$defs/tone"
+			},
+			"additionalProperties": {
+				"$ref": "#/$defs/text"
 			}
 		}
 	},
@@ -72,14 +122,21 @@
 				}
 			},
 			"dependencies": {
-				"x": ["y"],
-				"y": ["x"]
+				"x": [
+					"y"
+				],
+				"y": [
+					"x"
+				]
 			},
 			"additionalProperties": false
 		},
 		"diagramRelation": {
 			"type": "object",
-			"required": ["from", "to"],
+			"required": [
+				"from",
+				"to"
+			],
 			"properties": {
 				"from": {
 					"$ref": "#/$defs/entityKey",
@@ -99,6 +156,161 @@
 				}
 			},
 			"additionalProperties": false
+		},
+		"text": {
+			"description": "A text: a string, or an object of one string per locale ({ \"en-US\": …, \"de-DE\": … }). A locale without its own text takes the language's, then English.",
+			"oneOf": [
+				{
+					"type": "string"
+				},
+				{
+					"type": "object",
+					"additionalProperties": {
+						"type": "string"
+					}
+				}
+			]
+		},
+		"tone": {
+			"type": "string",
+			"enum": [
+				"open",
+				"won",
+				"lost",
+				"other",
+				"neutral"
+			],
+			"description": "`open` blue, `won` green, `lost` red dashed, `other` purple dashed (another module, optional), `neutral` grey."
+		},
+		"flowLane": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string",
+					"description": "The lane's name in a link (`lane/step`). Defaults to `from`."
+				},
+				"from": {
+					"type": "string",
+					"description": "`entity.column` of a dropdown column of this module: its options, in their order, are the lane's steps, so a renamed status cannot leave the picture behind. The lane is titled with it unless `title` says otherwise."
+				},
+				"title": {
+					"$ref": "#/$defs/text"
+				},
+				"note": {
+					"$ref": "#/$defs/text",
+					"description": "A line of text after the last step on the line."
+				},
+				"steps": {
+					"type": "array",
+					"description": "With `from`: patches the option of the same `id` in place (label, tone, note, off, after); an `id` the column does not have adds a step at the end. Without `from`: the steps.",
+					"items": {
+						"$ref": "#/$defs/flowStep"
+					}
+				}
+			},
+			"additionalProperties": false
+		},
+		"flowStep": {
+			"type": "object",
+			"required": [
+				"id"
+			],
+			"properties": {
+				"id": {
+					"type": "string",
+					"description": "The option value (with `from`) or the step's own name; a link names it as `lane/id`."
+				},
+				"label": {
+					"$ref": "#/$defs/text",
+					"description": "What the step shows. Default: the id."
+				},
+				"tone": {
+					"$ref": "#/$defs/tone"
+				},
+				"off": {
+					"type": "boolean",
+					"description": "Draw the step under the line, below the step before it, instead of on it — an exit such as `Lost` or `Dropped`."
+				},
+				"after": {
+					"type": "string",
+					"description": "Move the step to follow the step with this id."
+				},
+				"note": {
+					"$ref": "#/$defs/text",
+					"description": "Text beside a step that is off the line."
+				}
+			},
+			"additionalProperties": false
+		},
+		"flowBox": {
+			"type": "object",
+			"required": [
+				"id"
+			],
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"title": {
+					"$ref": "#/$defs/text"
+				},
+				"subtitle": {
+					"$ref": "#/$defs/text"
+				},
+				"note": {
+					"$ref": "#/$defs/text",
+					"description": "Text to the right of the box."
+				},
+				"tone": {
+					"$ref": "#/$defs/tone"
+				}
+			},
+			"additionalProperties": false
+		},
+		"flowLink": {
+			"type": "object",
+			"required": [
+				"from",
+				"to"
+			],
+			"properties": {
+				"from": {
+					"type": "string",
+					"description": "`lane/step` or a box id."
+				},
+				"to": {
+					"type": "string",
+					"description": "`lane/step` or a box id."
+				},
+				"label": {
+					"$ref": "#/$defs/text"
+				}
+			},
+			"additionalProperties": false
 		}
-	}
+	},
+	"allOf": [
+		{
+			"if": {
+				"properties": {
+					"kind": {
+						"const": "flow"
+					}
+				},
+				"required": [
+					"kind"
+				]
+			},
+			"then": {
+				"required": [
+					"lanes"
+				]
+			},
+			"else": {
+				"required": [
+					"entities"
+				]
+			}
+		}
+	]
 }

@@ -4,11 +4,11 @@ All notable changes to `@dforge-core/dforge-mcp`. This project uses semver-ish
 `0.1.0-rc.N` pre-release tags; the published version is set at publish time via
 the release workflow, so committed `package.json` versions are placeholders.
 
-## Unreleased
+## 0.2.68 - 2026-12-09
 
 **`dforge_module_plan` validate keeps the build record.** Validating a built module again (after `docs/REQUIREMENTS.md` or `docs/DESIGN.md` changed, e.g. in a `begin_change` iteration) rewrote `docs/phase.json` from scratch and lost `phases` and `iterations`, so `check` reported nothing built and a declined phase was proposed again. It now keeps both (core #1772).
 
-`@dforge-core/metadata` ^0.0.66, `@dforge-core/dforge-cli` ^0.2.53.
+`@dforge-core/metadata` ^0.0.67, `@dforge-core/dforge-cli` ^0.2.54.
 
 ## 0.2.67 - 2026-12-07
 

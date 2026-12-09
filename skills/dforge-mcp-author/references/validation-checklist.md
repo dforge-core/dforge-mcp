@@ -188,6 +188,7 @@ For each action:
 
 ## Cross-entity consistency
 
+- [ ] No column / action param / report param restates a type or option list that exists elsewhere in the module — every repeat is a `domain` (grep for duplicate `params.options` value sets and `options=` lists).
 - [ ] Every menu item's `dataViewCode` has a matching entry in `ui/data_views.json`
 - [ ] Every data view's `entityCode` has a matching entity in the module (or a dependency)
 - [ ] Every role's `rights` object codes match real entities/actions/reports

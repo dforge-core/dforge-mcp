@@ -672,9 +672,12 @@
 			"oneOf": [
 				{
 					"title": "Domain-backed column",
-					"description": "Physical column whose datatype, control, sizing and options all come from a reusable column domain. Requires 'domain' and must NOT restate what the domain owns.",
+					"description": "Column whose datatype, control, sizing and options all come from a reusable column domain: a physical data column, or a formula column (columnType 'F' with 'formula'), which takes the control and options only and stays computed. No other columnType may carry a domain. Requires 'domain' and must NOT restate what the domain owns.",
 					"required": ["domain"],
+					"if": { "required": ["columnType"], "properties": { "columnType": { "const": "F" } } },
+					"then": { "required": ["formula"], "properties": { "formula": { "pattern": "\\S" } } },
 					"properties": {
+						"columnType": { "enum": ["D", "F"] },
 						"link": false,
 						"dbDatatype": false,
 						"baseDatatypeCd": false,
@@ -686,6 +689,7 @@
 				},
 				{
 					"title": "Data column",
+					"not": { "required": ["domain"] },
 					"description": "Physical DB column (columnType 'D' or unspecified). Requires 'dbDatatype'. Must NOT have 'link'.",
 					"required": ["dbDatatype"],
 					"properties": {
@@ -695,6 +699,7 @@
 				},
 				{
 					"title": "Inferred-type column",
+					"not": { "required": ["domain"] },
 					"description": "Physical column where dbDatatype is inferred from fieldTypeCd (e.g. user, color)",
 					"required": ["fieldTypeCd"],
 					"properties": {
@@ -705,6 +710,7 @@
 				},
 				{
 					"title": "Reference column (R)",
+					"not": { "required": ["domain"] },
 					"description": "N:1 lookup (columnType 'R'). Requires 'link' and 'fieldTypeCd'. Must NOT have 'dbDatatype'.",
 					"required": ["columnType", "fieldTypeCd", "link"],
 					"properties": {
@@ -714,6 +720,7 @@
 				},
 				{
 					"title": "Set column (S)",
+					"not": { "required": ["domain"] },
 					"description": "1:N collection (columnType 'S'). Requires 'link' and 'fieldTypeCd'. Must NOT have 'dbDatatype'.",
 					"required": ["columnType", "fieldTypeCd", "link"],
 					"properties": {
@@ -723,6 +730,7 @@
 				},
 				{
 					"title": "Formula column (F)",
+					"not": { "required": ["domain"] },
 					"description": "Calculated virtual column (columnType 'F'). Requires 'formula'. Must NOT have 'link' or 'dbDatatype'.",
 					"required": ["columnType", "formula", "baseDatatypeCd"],
 					"properties": {
@@ -734,6 +742,7 @@
 				},
 				{
 					"title": "Accumulation registry column (A)",
+					"not": { "required": ["domain"] },
 					"description": "Accumulation registry state (bool) + config. Physical column storing posted state. Config in params defines balance entity, dimensions, resources.",
 					"required": ["columnType", "dbDatatype", "params"],
 					"properties": {
@@ -744,6 +753,7 @@
 				},
 				{
 					"title": "Ledger registry column (L)",
+					"not": { "required": ["domain"] },
 					"description": "Ledger registry state (bool) + config. Physical column storing posted state. Config in params defines lines, movement entity, balance entity.",
 					"required": ["columnType", "dbDatatype", "params"],
 					"properties": {
@@ -754,6 +764,7 @@
 				},
 				{
 					"title": "Generated/Computed column (G)",
+					"not": { "required": ["domain"] },
 					"description": "Physical column auto-computed by DB trigger (aggregate over child set) or PostgreSQL GENERATED ALWAYS AS (same-row expression). Requires 'dbDatatype' and 'formula'. Formula syntax: SUM([setCol].[childField]) for aggregates, or plain SQL expression for same-row generated columns.",
 					"required": ["columnType", "dbDatatype", "formula"],
 					"properties": {
@@ -763,6 +774,7 @@
 				},
 				{
 					"title": "Query column (Q)",
+					"not": { "required": ["domain"] },
 					"description": "Read-only list of rows the record reads, with no physical column (columnType 'Q'): a register's balance as of the record's date, or a query written in 'params' and filled from the record. Requires 'params'. Must NOT have 'dbDatatype', 'fieldTypeCd' or 'link'.",
 					"required": ["columnType", "params"],
 					"properties": {

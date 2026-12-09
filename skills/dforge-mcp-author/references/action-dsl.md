@@ -68,8 +68,7 @@ Access in execute block: `params[param_name]` (bracket syntax, NOT dot syntax).
 #### Dropdown params: label the options, or borrow a domain
 
 A bare `options=open,won,lost` stores codes with no labels, and the dialog shows `open` /
-`won` / `lost` in **every** locale, English included. Two ways to do better, in order of
-preference:
+`won` / `lost` in **every** locale, English included. **If the same list exists on a column, a report param or another action param, `domain` is required** — never restate it inline (if it's only inline elsewhere, extract a domain and convert those too). Inline labels are for the one remaining case below:
 
 1. **`domain <domainCd>`** — the param borrows a shared `column_domain`:
 
@@ -79,14 +78,14 @@ preference:
        status:         domain fin.doc_status optional "Status"   // module-qualified
    ```
 
-   Use this whenever the choices are the same list a column uses — the usual case, since
+   **Required** whenever the choices are the same list a column (or another param) uses — the usual case, since
    the param's value normally ends up written to that column. Control and options come off
    the domain, so the list and its translations live in **one** place instead of being
    restated here and drifting from the column's. The param keeps its own caption. Nothing
    may follow the description (`options=`, `min=` … are a compile error — the domain owns
    them), and an unknown domain code fails the install.
 
-2. **Inline labels** — for a list that belongs to this parameter alone (a run mode, an
+2. **Inline labels** — only for a list that belongs to this parameter alone (a run mode, an
    export format) and matches no column:
 
    ```

@@ -117,7 +117,7 @@
 		},
 		"print_templates": {
 			"type": "object",
-			"description": "Print template code → label. Accepted, but not applied at install yet.",
+			"description": "Print template code (ui/print_templates.json) → label: the title shown where a form is picked for printing. A snippet has no title.",
 			"additionalProperties": {
 				"$ref": "#/$defs/labelOnly"
 			}

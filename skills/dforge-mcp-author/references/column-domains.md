@@ -6,6 +6,15 @@ Lives in: `domains.json` at the module root (a flat map `domain_cd → definitio
 
 Schema: `dforge://schema/domains`.
 
+## The rule: a repeated definition MUST be a domain
+
+If a column definition (datatype + control + sizing + options) appears **a second time anywhere in the module** — in another entity's columns, or as an action param or report param — it is a domain. Do not copy it.
+
+- Before adding a `dropdown`/`radio`/`flags` column, an enum-like param, or a recurring typed column (currency code, priority, account type, …), look for an existing definition: grep `entities/*.json`, `ui/actions.json`, `logic/actions/*.dsl` and `reports/` for the same option values and `maxLen`/`precision`.
+- If one exists inline, **extract it into `domains.json` and convert every consumer** (the original column included) to `domain`. Don't leave the first copy inline.
+- A param whose value is written to a domain-backed column binds to that same domain — never `options=` / `params.options` / `fieldTypeCd` restated.
+- Inline is only for a definition that is genuinely used once and matches nothing else.
+
 ## Why
 
 Without domains, every "status" column — and every action param that writes to one — restates the same `fieldTypeCd: "dropdown"` + the full `params.options` list, and, if you localize, the same option translations, once per consumer. A domain declares that once; every consuming column **and parameter** inherits the type, the control, the options, **and** their translations. Localize `fin.doc_status` a single time and all its uses update together.
@@ -106,12 +115,13 @@ You don't act on this split; just know that the option list stays on the domain,
 
 ## When NOT to use a domain
 
-- A one-off column whose type/options appear nowhere else — inline it (`fieldTypeCd` + `params.options`) and skip the indirection.
+- A one-off column whose type/options appear nowhere else in entity columns, action params or report params — inline it (`fieldTypeCd` + `params.options`) and skip the indirection.
 - Anything non-scalar (references, sets, formulas).
 
 ## Common mistakes
 
 - Putting `params.options` on the column **and** naming a `domain` → install error. Options belong on the domain.
+- Copying a column definition (or option list) to a second entity or param instead of extracting a domain → drift, double translation. Extract it and convert all consumers.
 - Restating a domain's list inline on an action param (`options=…`) instead of binding the param to the domain → compiles, but you now maintain and translate the same enum twice.
 - Using a cross-module domain without declaring the dependency → "unknown column domain" at install.
 - Expecting per-column option overrides — the domain is authoritative in v1; narrow with `optionSets` (which filters by `value`) if you need a conditional subset.
