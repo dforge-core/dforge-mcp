@@ -108,7 +108,7 @@ Translation files mirror the module's content structure. Each translatable objec
 | `menus` | Menu labels: the root plus every section/leaf | Menu root key → `{ label, items: { item_code: { label } } }`. `items` is **FLAT**: every section and leaf code sits directly under the root (`menus.<menu>.items.<code>.label`); the schema forbids nested `items` inside an item |
 | `actions` | Action labels, descriptions, param labels **and param dropdown option labels** | Action codes (keys from `ui/actions.json`) → `{ label, desc, params: { param_cd: { label, options: { value: … } } } }` |
 | `reports` | Report `label` and description (`desc`), dataset captions, param labels **and param dropdown option labels**, and **panel titles** (opt-in) | Report codes → `{ label, desc, datasets: { ds_cd: { caption } }, params: { param_cd: { label, options: { value: … } } }, panels: { "<title as authored>": "<translation>" } }`. A report's description is translated by `desc`; the key `description` is rejected by the schema |
-| `storedProcedures` | Result-column headers of a stored procedure (`logic/stored_procedures.json`), shared by every report bound to it | Procedure codes → `{ columns: { column_cd: { label } } }` |
+| `storedProcedures` | The procedure's own name (the report editor's source picker lists it) and its result-column headers (`logic/stored_procedures.json`), shared by every report bound to it | Procedure codes → `{ label, columns: { column_cd: { label } } }` |
 | `export_templates` | Excel export template names, as the grid's Export menu shows them | Template codes (keys from `ui/export_templates.json`) → `{ label }` |
 | `print_templates` | Print template titles, as the Print menu shows them | Template codes (keys from `ui/print_templates.json`, snippets excluded) → `{ label }` |
 | `entities.<e>.constraints` | Check/unique constraint violation messages (opt-in — warned, not enforced) | Constraint codes → `{ message }` under the owning entity |
@@ -335,9 +335,13 @@ Every listed locale MUST have a matching `translations/<locale>.json` with a lab
 ### The README in each language
 `README.md` is the English storefront page. For every non-English locale in `supportedLocales`, add `translations/README.<locale>.md` (same code as the JSON beside it, e.g. `README.de-DE.md`). The marketplace page, dforge.io and the installed module's own pages (its folder page and Administration → Modules) show it to a reader of that language (`de` finds `de-DE`) and fall back to `README.md` for any other. A module installed before core #1773 shows its translated README after a reinstall or an upgrade. A missing file is a **warning** at `module pack` / `module validate` (`No README for de-DE: readers in that language get the English page`), never an error. Keep image and `assets/` paths as in `README.md` (relative to the package root, so one set of diagrams serves every language), leave callout markers (`> [!NOTE]`) and code untranslated, and take entity, action and role names from the locale's JSON so the page uses the words of the UI. The card text (`shortDescription`) is not translated.
 
-### Stored-procedure column headers
+### Stored-procedure names and column headers
 
-A result column's header belongs to the procedure, not to a report. `module pack` / `module validate` require one `storedProcedures.<sp_cd>.columns.<column_cd>.label` per declared column for each non-English supported locale; install only warns (also when a translation names a column the module lacks). A dataset's `columnsDef` label is a literal and overrides it, so leave the label out to keep the column translated.
+A procedure with a `description` also needs `storedProcedures.<sp_cd>.label`, its name in the report editor's source picker; `module pack` / `module validate` require it for each non-English supported locale, install only warns. A result column's header belongs to the procedure, not to a report. `module pack` / `module validate` require one `storedProcedures.<sp_cd>.columns.<column_cd>.label` per declared column for each non-English supported locale; install only warns (also when a translation names a column the module lacks). A dataset's `columnsDef` label is a literal and overrides it, so leave the label out to keep the column translated.
+
+### Keys naming nothing
+
+A key for a view, folder, menu, action, report, setting, print/export template or stored procedure the module does not declare is ignored, and install logs a warning (pack does not refuse it). It is a typo or a leftover of an item that moved to another module: delete it, and translate an item in the module that declares it. Views, folders, menus, reports and settings match ignoring case; the rest match exactly. Needs core with admin 1.45.1.
 
 ## Rules
 

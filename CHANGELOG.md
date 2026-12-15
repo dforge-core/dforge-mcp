@@ -4,6 +4,10 @@ All notable changes to `@dforge-core/dforge-mcp`. This project uses semver-ish
 `0.1.0-rc.N` pre-release tags; the published version is set at publish time via
 the release workflow, so committed `package.json` versions are placeholders.
 
+## 0.2.71 - 2026-12-15
+
+**Stored procedure names are translated and checked; stale translation keys warn.** A stored procedure with a `description` needs `storedProcedures.<code>.label` per `supportedLocales` entry (`module pack` / `dforge_module_validate` refuse a missing one, install warns), and an exported module keeps it. Install also warns about a translation key naming a view, folder, menu, action, report, setting, print/export template or procedure the module does not declare. `translations.md` documents both. Needs core with admin 1.45.1.
+
 ## 0.2.70 - 2026-12-15
 
 **Print template titles are checked for translation.** With `supportedLocales`, `module pack` and `dforge_module_validate` refuse a print template (not a snippet) that has no `print_templates.<code>.label` in a locale; install only warns. `translations.md`: the `print_templates` section is no longer listed as ignored.
