@@ -1,4 +1,6 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer, type ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { AnySchema, ZodRawShapeCompat } from "@modelcontextprotocol/sdk/server/zod-compat.js";
+import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
 import { createModuleSchema, createModuleFiles } from "./tools/create-module";
@@ -52,13 +54,65 @@ import { moduleValidateSchema, moduleValidate } from "./tools/module-validate";
 import { triggerAddSchema, triggerAdd, jobAddSchema, jobAdd, webhookAddSchema, webhookAdd } from "./tools/behavior";
 import { makeResult } from "./tools/_helpers";
 import { applyInput } from "./tools/apply";
-import { envelope, type PatchArgs } from "./tools/envelope";
+import { envelope, toStructured, toolOutputSchema, type PatchArgs } from "./tools/envelope";
 import { resources } from "./resources";
+import { readFileSync } from "node:fs";
+import * as path from "node:path";
+
+const PKG_VERSION: string = (() => {
+	try {
+		return (JSON.parse(readFileSync(path.join(__dirname, "..", "package.json"), "utf8")) as { version: string })
+			.version;
+	} catch {
+		return "0.0.0";
+	}
+})();
+
+/** Small inline icon (data URI) shared by the server, its tools and resources. */
+const ICON_SRC =
+	"data:image/svg+xml;base64," +
+	Buffer.from(
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#1f2937"/>' +
+			'<path d="M9 8h8a8 8 0 0 1 0 16H9z" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/></svg>',
+	).toString("base64");
+const ICONS = [{ src: ICON_SRC, mimeType: "image/svg+xml", sizes: ["any"] }];
 
 const server = new McpServer({
 	name: "dforge-mcp",
-	version: "0.2.0",
+	title: "dForge module authoring",
+	version: PKG_VERSION,
+	description: "Scaffold, patch, validate, pack and install dForge modules.",
+	icons: ICONS,
 });
+
+// Tools are queued and registered in name order (see the flush before connect):
+// the 2026-07-28 spec asks servers to return a deterministic tools/list so
+// clients and LLM prompt caches can reuse it. Every tool also gets the
+// loose `{ summary, ... }` output schema; the handlers
+// return the same object as `structuredContent`. (Per-tool icons are omitted:
+// SDK 1.32 drops them from tools/list; the server and resources carry one.)
+// The wrapper keeps McpServer.registerTool's generic signature, so each call
+// site is still checked (handler args against its inputSchema) at compile time;
+// only the registration itself is deferred, as a typed closure.
+const queuedTools: Array<{ name: string; register: () => void }> = [];
+function registerTool<InputArgs extends undefined | ZodRawShapeCompat | AnySchema = undefined>(
+	name: string,
+	config: {
+		title?: string;
+		description?: string;
+		inputSchema?: InputArgs;
+		annotations?: ToolAnnotations;
+		_meta?: Record<string, unknown>;
+	},
+	cb: ToolCallback<InputArgs>,
+): void {
+	queuedTools.push({
+		name,
+		register: () => {
+			server.registerTool(name, { ...config, outputSchema: toolOutputSchema }, cb);
+		},
+	});
+}
 
 // ── Envelopes ───────────────────────────────────────────────────────
 //
@@ -76,8 +130,10 @@ const server = new McpServer({
 function serialize<T>(fn: (a: T) => unknown) {
 	return async (args: T) => {
 		try {
+			const value = fn(args);
 			return {
-				content: [{ type: "text" as const, text: JSON.stringify(fn(args), null, 2) }],
+				content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],
+				structuredContent: toStructured(value),
 			};
 		} catch (e) {
 			return {
@@ -94,7 +150,7 @@ const EXTERNAL = { openWorldHint: true } as const;
 
 // ── Module-level tools ──────────────────────────────────────────────
 
-server.registerTool(
+registerTool(
 	"dforge_module_plan",
 	{
 		title: "Plan module (lifecycle orchestrator)",
@@ -120,7 +176,7 @@ server.registerTool(
 	serialize(planModule),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_module_create",
 	{
 		title: "Scaffold a new module",
@@ -145,7 +201,7 @@ server.registerTool(
 	}),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_module_inspect",
 	{
 		title: "Inspect module state",
@@ -161,7 +217,7 @@ server.registerTool(
 	serialize(moduleInspect),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_module_validate",
 	{
 		title: "Validate module (offline)",
@@ -191,7 +247,7 @@ server.registerTool(
 	serialize((a: Parameters<typeof moduleValidate>[0]) => moduleValidate(a, cliValidate)),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_module_pack",
 	{
 		title: "Pack module to .dforge",
@@ -205,7 +261,7 @@ server.registerTool(
 	serialize(packModule),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_module_install",
 	{
 		title: "Install module to a tenant",
@@ -222,6 +278,7 @@ server.registerTool(
 			const result = installModule(args);
 			return {
 				content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+				structuredContent: toStructured(result),
 				isError: !result.ok,
 			};
 		} catch (e) {
@@ -235,7 +292,7 @@ server.registerTool(
 
 // ── Entity patch tools (PHASE 1) ────────────────────────────────────
 
-server.registerTool(
+registerTool(
 	"dforge_entity_add",
 	{
 		title: "Add an entity",
@@ -255,7 +312,7 @@ server.registerTool(
 	}),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_module_import",
 	{
 		title: "Import a table-spec as entities",
@@ -273,7 +330,7 @@ server.registerTool(
 	envelope(moduleImport),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_entity_rename",
 	{
 		title: "Rename an entity (refactor-safe)",
@@ -292,7 +349,7 @@ server.registerTool(
 	envelope(entityRename),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_entity_delete",
 	{
 		title: "Delete an entity (refactor-safe)",
@@ -309,7 +366,7 @@ server.registerTool(
 	envelope(entityDelete),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_entity_field_add",
 	{
 		title: "Add a field",
@@ -326,7 +383,7 @@ server.registerTool(
 	envelope(entityFieldAdd),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_entity_field_modify",
 	{
 		title: "Modify a field",
@@ -340,7 +397,7 @@ server.registerTool(
 	envelope(entityFieldModify),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_entity_field_remove",
 	{
 		title: "Remove a field (refactor-safe)",
@@ -357,7 +414,7 @@ server.registerTool(
 	envelope(entityFieldRemove),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_entity_field_rename",
 	{
 		title: "Rename a field (refactor-safe)",
@@ -378,7 +435,7 @@ server.registerTool(
 // Each of these spans several coordinated keys that hand-authoring gets wrong.
 // They exist so the invalid shapes can't be expressed at all.
 
-server.registerTool(
+registerTool(
 	"dforge_entity_reference_add",
 	{
 		title: "Add a relation (FK + Reference)",
@@ -395,7 +452,7 @@ server.registerTool(
 	envelope(entityReferenceAdd),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_entity_rollup_add",
 	{
 		title: "Add a roll-up total",
@@ -410,7 +467,7 @@ server.registerTool(
 	envelope(entityRollupAdd),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_entity_status_add",
 	{
 		title: "Add a status column",
@@ -427,7 +484,7 @@ server.registerTool(
 
 // ── Behavior (PHASE 2) ──────────────────────────────────────────────
 
-server.registerTool(
+registerTool(
 	"dforge_action_add",
 	{
 		title: "Add a DSL action",
@@ -443,7 +500,7 @@ server.registerTool(
 	envelope(actionAdd),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_action_modify",
 	{
 		title: "Modify an existing action",
@@ -460,7 +517,7 @@ server.registerTool(
 	envelope(actionModify),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_action_check",
 	{
 		title: "Check action DSL",
@@ -477,7 +534,7 @@ server.registerTool(
 	serialize(actionCheck),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_trigger_add",
 	{
 		title: "Add a DB-event trigger",
@@ -491,7 +548,7 @@ server.registerTool(
 	envelope(triggerAdd),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_job_add",
 	{
 		title: "Schedule a job",
@@ -504,7 +561,7 @@ server.registerTool(
 	envelope(jobAdd),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_webhook_add",
 	{
 		title: "Add an outbound webhook",
@@ -516,7 +573,7 @@ server.registerTool(
 	envelope(webhookAdd),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_entity_configure",
 	{
 		title: "Configure entity-level keys",
@@ -534,7 +591,7 @@ server.registerTool(
 	envelope(entityConfigure),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_manifest_set",
 	{
 		title: "Set manifest metadata",
@@ -553,7 +610,7 @@ server.registerTool(
 
 // ── Views, menus + reports (PHASE 3) ────────────────────────────────
 
-server.registerTool(
+registerTool(
 	"dforge_view_add",
 	{
 		title: "Add a data view",
@@ -568,7 +625,7 @@ server.registerTool(
 	envelope(viewAdd),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_view_modify",
 	{
 		title: "Modify a data view",
@@ -578,7 +635,7 @@ server.registerTool(
 	envelope(viewModify),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_menu_add",
 	{
 		title: "Add a menu item",
@@ -594,7 +651,7 @@ server.registerTool(
 	envelope(menuAdd),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_report_add",
 	{
 		title: "Add a report",
@@ -610,7 +667,7 @@ server.registerTool(
 
 // ── Polish (PHASE 4) ────────────────────────────────────────────────
 
-server.registerTool(
+registerTool(
 	"dforge_setting_add",
 	{
 		title: "Add a module setting",
@@ -625,7 +682,7 @@ server.registerTool(
 	envelope(settingAdd),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_translation_sync",
 	{
 		title: "Sync translation files",
@@ -648,7 +705,7 @@ server.registerTool(
 	envelope(translationSync),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_seed_add",
 	{
 		title: "Add seed data",
@@ -665,7 +722,7 @@ server.registerTool(
 
 // ── Security (PHASE 5) ──────────────────────────────────────────────
 
-server.registerTool(
+registerTool(
 	"dforge_role_add",
 	{
 		title: "Add a role",
@@ -681,7 +738,7 @@ server.registerTool(
 	envelope(roleAddChecked),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_role_right_set",
 	{
 		title: "Grant or revoke one right",
@@ -697,7 +754,7 @@ server.registerTool(
 	envelope(roleRightSet),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_folder_add",
 	{
 		title: "Add a security folder",
@@ -710,7 +767,7 @@ server.registerTool(
 	envelope(folderAdd),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_folder_modify",
 	{
 		title: "Modify a security folder",
@@ -729,7 +786,7 @@ server.registerTool(
 
 // ── Cross-cutting ───────────────────────────────────────────────────
 
-server.registerTool(
+registerTool(
 	"dforge_dependency_add",
 	{
 		title: "Add a module dependency",
@@ -746,7 +803,7 @@ server.registerTool(
 	envelope(dependencyAdd),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_diagram_add",
 	{
 		title: "Add or extend an entity diagram",
@@ -764,7 +821,7 @@ server.registerTool(
 	envelope(diagramAdd),
 );
 
-server.registerTool(
+registerTool(
 	"dforge_dbml_import",
 	{
 		title: "Import entities from DBML",
@@ -789,12 +846,20 @@ server.registerTool(
 // tell what a dforge:// URI is for before pulling it.
 
 for (const res of resources) {
-	server.registerResource(res.name, res.uri, { description: res.description, mimeType: res.mimeType }, async (uri) => ({
-		contents: [{ uri: uri.href, mimeType: res.mimeType, text: res.read() }],
-	}));
+	server.registerResource(
+		res.name,
+		res.uri,
+		{ description: res.description, mimeType: res.mimeType, icons: ICONS },
+		async (uri) => ({
+			contents: [{ uri: uri.href, mimeType: res.mimeType, text: res.read() }],
+		}),
+	);
 }
 
 // ── Boot ────────────────────────────────────────────────────────────
+
+queuedTools.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+for (const t of queuedTools) t.register();
 
 (async () => {
 	const transport = new StdioServerTransport();

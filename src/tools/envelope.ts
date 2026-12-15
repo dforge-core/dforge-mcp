@@ -1,9 +1,41 @@
 // MCP envelope for patch tools — kept out of server.ts so tests can drive a
 // tool through exactly the path the server uses.
 
+import { z } from "zod";
 import type { ToolResult } from "./_helpers";
 import { applyToDisk } from "./apply";
 import { guardSchemas } from "./schema-guard";
+
+/**
+ * Output schema shared by every tool. Deliberately loose: the patch tools return
+ * `{ summary, files, warning?, deletes? }` (or `{ summary, applied, written, ... }`
+ * under `apply`), the report tools return their own shapes. Only `summary` is
+ * pinned where present; everything else passes through. The SDK turns an output
+ * that fails this schema into a tool error, so keep it permissive.
+ */
+export const toolOutputSchema = z
+	.object({
+		summary: z.string().optional().describe("One-line human-readable status."),
+		files: z
+			.record(z.string(), z.string())
+			.optional()
+			.describe("Module-relative path → file contents for the client to write."),
+		deletes: z.array(z.string()).optional().describe("Module-relative paths the client should delete."),
+		warning: z.string().optional(),
+		applied: z.boolean().optional().describe("True when the tool wrote the files itself (apply: true)."),
+		written: z.array(z.string()).optional(),
+		deleted: z.array(z.string()).optional(),
+		skipped: z.array(z.string()).optional(),
+		ok: z.boolean().optional(),
+	})
+	.passthrough();
+
+/** structuredContent must be a JSON object; wrap anything else. */
+export function toStructured(value: unknown): Record<string, unknown> {
+	return value !== null && typeof value === "object" && !Array.isArray(value)
+		? (value as Record<string, unknown>)
+		: { result: value };
+}
 
 /** Args every patch tool shares — the module it targets, and the write flag. */
 export type PatchArgs = { moduleDir?: string; apply?: boolean };
@@ -35,6 +67,7 @@ export function envelope<T extends PatchArgs>(fn: (a: T) => ToolResult) {
 			const payload = apply ? applyToDisk(args.moduleDir as string, result) : result;
 			return {
 				content: [{ type: "text" as const, text: JSON.stringify(payload, null, 2) }],
+				structuredContent: toStructured(payload),
 			};
 		} catch (e) {
 			return {
