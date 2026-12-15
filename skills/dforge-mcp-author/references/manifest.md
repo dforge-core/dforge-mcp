@@ -84,11 +84,13 @@ A module may ship the dashboard its root folder opens with. There is no manifest
 { "parts": [ { "type": "kpi", "x": 0, "y": 0, "w": 3, "h": 2, "config": { "entityCd": "crm.opportunity", "query": { }, "metrics": [ ] } } ] }
 ```
 
-- At most 10 tiles on a 12-column grid (a row is 80px). Tiles must not overlap and `x + w` must be ≤ 12.
+- At most 10 tiles on a 12-column grid (a row is 80px). Tiles must not overlap, `x + w` must be ≤ 12, `h` ≤ 24 and `y + h` ≤ 240 (ten tiles of the greatest height, stacked). A `null` tile is refused; `"parts": null` counts as empty.
 - `type` is `kpi`, `chart`, `pivot`, `markdown` or `section-header`. A data tile (`kpi`, `chart`, `pivot`) carries `entityCd` and the `query.run` body in `config`, plus its viz config: `metrics` for a KPI, `chartType` / `categoryCol` / `valueCol` / `agg` for a chart, a report pivot config for a pivot.
 - A KPI metric's `label` and a chart's `title` are a string or a language map (`{ "en": "Open Pipeline", "de": "Offene Pipeline" }`). A header left out, or a language the map does not name, is generated from metadata in the user's language.
 - Install replaces the module's default tiles and never touches a user's own copy. A bridge module has no folder, so it ships none.
-- Pack checks the file's shape and entities, not the columns a tile query names, so run the module test against demo data.
+- A markdown tile's `body` and a section-header's `title`, `subtitle` and `icon` are strings. A language map there (as a KPI label may be) is refused, naming the tile; before core #1821 it installed and the module folder opened as a 500.
+- `dforge_module_validate`, pack and install apply the same rules to the file (core #1825): tile count, type, grid bounds, overlap, `config` shape and the text values above. A dashboard needs the module's root folder, so a module with neither `ui/folders.json` nor menus is refused.
+- A data tile's entity, and the columns its query names, are not checked at pack. The entity is resolved at install against the tenant, so a wrong `entityCd` is refused only then; run the module test against demo data for the columns.
 
 ## Declaring secrets
 

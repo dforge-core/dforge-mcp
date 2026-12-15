@@ -21,7 +21,7 @@ If you are about to write a `check_…`, `calculate_…` or `show_…` action, b
 | The user needs to **see** current numbers generally | A **report** or a data view — both are metadata-driven, so values format correctly, and the user can return to them any time without re-running anything. |
 | A derived value **belongs to the record** | A **formula column** (`columnType: "F"`) or a roll-up — computed on read, visible on the card and in grids, filterable and sortable. |
 | The **verdict itself matters** (approvals, credit checks, compliance) | An action that **writes a result record** — e.g. `credit_check(customer, checked_at, limit, outstanding, projected, verdict, checked_by)`. Now it's auditable and reportable, and `info()` becomes a legitimate receipt with a link to the new row. |
-| The check must **block** something | A **trigger** with `async: false`, or a `canExecute:` guard on the action being gated — enforcement, not narration. |
+| The check must **block** something | A **trigger** with `async: false` (`before_insert` / `before_update` to refuse the row before it is stored — see *Before-write triggers*), or a `canExecute:` guard on the action being gated — enforcement, not narration. |
 
 Messages stay correct for exactly two things, and both are short by nature:
 
@@ -60,6 +60,8 @@ params:
 Types are a subset of column field types: `text`, `textarea`, `number`, `currency`, `percent`, `checkbox`, `date`, `datetime`, `dropdown`, `lookup`, `user`.
 
 A `ref` names the entity by its code, qualified as `module.entity` for another module; a hyphenated module code is fine (`ref cdy-hr.department`), the schema form `cdy_hr.department` is not. Pack and install refuse a `ref` to a module that is neither this one, a declared dependency nor a system module, and install refuses one naming no installed entity.
+
+A `date` / `datetime` param takes `range=true` (and `presets=[thisMonth, lastMonth]`) to hold a whole period: `closed: date required "Closed" range=true presets=[thisMonth,lastMonth]`. The script reads `params[closed].from` and `params[closed].to`, already worked out on the caller's day (a span never reaches it); a period left empty, or a call with no `params` at all, reads as null. Install refuses `range` on any other type and an unknown span.
 
 A param declared with a text field type (`text`, `textarea`, ...) stays a string whatever JSON type the client sent: `007` keeps its zeros, and a barcode compares to a text column without a cast. No `'' + params[x]` workaround is needed. Every other param is unwrapped as before.
 
@@ -284,6 +286,30 @@ var note = params[note]             // no quotes around param name in this DSL
 > action. The symptom when you get this wrong is a trigger that simply never fires, with nothing in
 > the log to say why.
 
+### Before-write triggers — fill or refuse a row ahead of the write (core #1909)
+
+A trigger with `"event": "before_insert"` or `"before_update"` (`logic/triggers.json`) runs its action **before** the row is stored, in the same request. What the action assigns with `[field] = value` becomes part of the stored row, so a required column, a `check` constraint, `NOT NULL` or a unique index sees a value the trigger filled; `error('…')` refuses the write with that sentence. Use it for a default computed from other records and for a pre-check that has to run before the database does.
+
+```
+// logic/triggers.json
+{ "code": "fill_amount", "entity": "expense", "event": "before_insert", "condition": "[amount] IS NULL", "action": "fill_from_act" }
+
+// logic/actions/fill_from_act.dsl
+execute:
+	var act = getRecord('act', [act_id])
+	[amount] = act.amount
+	if ([amount] == null) { error('The act has no amount.') }
+```
+
+- **Reach.** `data.insert` and `data.update` only: the card, a kanban drag, Bulk Update, REST. A DSL `insert()` / `update()` and an import run none, so a rule that must hold for every writer is still a `check` constraint.
+- **Synchronous only.** `async: true` is refused at pack and install. An action with no compiled code is refused at install (at pack too, when its script is blank) instead of installing; one that still has none at run time refuses the write, naming the trigger.
+- **Event names are lower case.** `"Before_Update"` and `"Insert"` are refused (for webhooks too); they never fired.
+- **The row.** `[field]` is the row as it will be stored (on update the stored row with the request's values over it); `old[field]` is the stored row, null on insert. Several triggers run in creation order, each seeing what the earlier ones assigned, typed as the column stores it (`[qty] = '10'` then `[qty] + 1` is 11). A request value that does not parse as its column's type reaches the triggers as sent, so one may replace it; whatever is left is refused by the write.
+- **Assigning.** Any stored column, a read-only one and a bridge module's extension column included. Refused, naming the trigger: a key, identity, `F`, `G`, `A`, `L` or reference-label column, and a register's posting state.
+- **It computes, it does not write.** Everything the action does to the database other than assigning `[field]` is rolled back, `notify()` is dropped, and what cannot be taken back (`callApi`, mail, files) is refused. Side effects go in an `insert` / `update` trigger, after the row is stored.
+- **Concurrency.** On an entity with a `before_update` trigger, an update without its own `xmin` is guarded by the version the trigger read: a concurrent change to the row is a CONFLICT and the caller refreshes. A bridge module's extension columns are not covered by that version; a write that changes only them, in a transaction, takes the row's lock. A record the trigger cannot read (gone, or outside the folder's filter) refuses the update.
+- **A bridge's trigger on a host entity** may veto the host's write, as a mandatory extension column does; the action's `entityCode` must equal the trigger's `entity` and must not be `executionMode: "batch"`.
+
 ### select() — structured multi-row reads
 
 The read counterpart to `insert()`/`update()`/`delete()`. Entity codes are metadata-validated,
@@ -376,16 +402,17 @@ A write the database refuses — a closed period, a posted document, a constrain
 |---|---|
 | `sendEmail(to, subject, htmlBody)` | Send a raw email. `to` is an email address string. |
 | `sendEmail(to, templateCode, dataObj)` | Send a templated email. The **second** argument picks the mode: one with no spaces that contains `.` or `_` is read as a template code, so give a raw subject spaces. |
-| `sendEmail(to, subjectOrTemplate, dataOrBody, attachments)` | The optional fourth argument attaches files: a `printPdf()`, `attachText()` or `attachBase64()` result, or an array of them (`[a, b]`; pass a single file as itself, because a one-name `[a]` reads as a field reference). A `printPdf()` file can be attached only by the user who generated it or a workspace admin, and a scheduled job's email carrying one fails and rolls back; a file built with `attachText()` / `attachBase64()` has no owner and works in a scheduled job too. At most 5 files and 10 MB per email. A file the sender may not attach fails the action. |
+| `sendEmail(to, subjectOrTemplate, dataOrBody, attachments)` | The optional fourth argument attaches files: a `printPdf()`, `attachText()`, `attachBase64()` or `attachFile()` result, or an array of them (`[a, b]`; pass a single file as itself, because a one-name `[a]` reads as a field reference). A `printPdf()` file can be attached only by the user who generated it or a workspace admin, and a scheduled job's email carrying one fails and rolls back; a file built with `attachText()` / `attachBase64()` / `attachFile()` has no owner and works in a scheduled job too. At most 5 files and 10 MB per email. A file the sender may not attach fails the action. |
 
 ### PDF and file output
 
 | Function | Returns | Description |
 |---|---|---|
-| `printPdf('module.entity', key, templateCd)` | `{ fileId, fileName, mimeType, size, checksum }`, plus `warnings` when a value printed empty because the user may not read it | Render a print template to a PDF **as the current user** (the record is read under their rights and the folder's row filter) and archive it. A descriptor, never the bytes. Attach it with `sendEmail()`, or keep it on a record by giving it to a file column: `insert('forwarding.order_document', { transport_order_id: id, doc_file: printPdf(...) })` or `update(...)`. The record gets its own copy, checked against the column's size and type limits; the archive entry stays, so deleting either does not touch the other. Only the `fileId` is read: the caller must have generated the file or be a workspace admin, otherwise the write is refused as «not one you can use»; a `fileId` that is not a number is refused as such. A file built with `attachText()` / `attachBase64()` is refused for a column (it exists for its run's e-mails). `update()` copies the file only once a row matches. Always pass a qualified entity code. Not available in a scheduled job or a background action, so there is nothing to pass there; refused in a computing-only run, max 10 per run; each render holds the action's transaction open. |
+| `printPdf('module.entity', key, templateCd)` | `{ fileId, fileName, mimeType, size, checksum }`, plus `warnings` when a value printed empty because the user may not read it | Render a print template to a PDF **as the current user** (the record is read under their rights and the folder's row filter) and archive it. A descriptor, never the bytes. Attach it with `sendEmail()`, or keep it on a record by giving it to a file column: `insert('forwarding.order_document', { transport_order_id: id, doc_file: printPdf(...) })` or `update(...)`. The record gets its own copy, checked against the column's size and type limits; the archive entry stays, so deleting either does not touch the other. Only the `fileId` is read: the caller must have generated the file or be a workspace admin, otherwise the write is refused as «not one you can use»; a `fileId` that is not a number is refused as such. A file built with `attachText()` / `attachBase64()` / `attachFile()` is refused for a column (it exists for its run's e-mails). `update()` copies the file only once a row matches. Always pass a qualified entity code. Not available in a scheduled job or a background action, so there is nothing to pass there; refused in a computing-only run, max 10 per run; each render holds the action's transaction open. |
 | `downloadText(content, fileName, encoding?, mimeType?)` | URL string | Hand the user a text file the script built. `encoding` is `utf-8` by default; `windows-1251`, `cp866`, `koi8-u` and other code pages work, and a character the encoding cannot represent is an error. Line endings are written as given (join with `'\r\n'` for CR LF), no BOM. Returns the signed download URL (valid an hour). An action has one download: a later call replaces the earlier. In a background or scheduled run nobody receives it, so pass the URL on in `notify()`. Max 10 MB per file, 10 files per run. |
 | `attachText(content, fileName, encoding?, mimeType?)` | descriptor | Build a text file for `sendEmail()`'s fourth argument, keeping its `mimeType` (e.g. an `.ics` as `text/calendar`). Same encodings as `downloadText()`; max 10 MB per file, 10 files per run shared with the download functions. Works in a scheduled job. |
 | `attachBase64(base64, fileName, mimeType?)` | descriptor | `attachText()` for bytes. |
+| `attachFile(fileValue, fileName?)` | descriptor | `attachText()` for a file a record already holds: pass a `file` / `image` column's value (`[doc_file]`, or a field `select()` returned) or a `getFileInfo()` result. The file is copied, so a later change to the record does not change a queued email; it keeps its stored name and type unless `fileName` renames it. Counts toward the same 10 files per run and 10 MB per file; refused in a computing-only run. Works in a scheduled job. Use it instead of `attachBase64(getFileBase64(...))`. Like `getFileBase64()`, it reads the path the value names without checking the record's rights (core #1910): pass values read from records, never a path from `params`. |
 | `downloadBase64(base64, fileName, mimeType?)` | URL string | `downloadText()` for bytes; `application/octet-stream` unless `mimeType` says otherwise. |
 
 ### External API Calls

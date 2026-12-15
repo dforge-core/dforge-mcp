@@ -9,7 +9,7 @@ A reaction suggests a **stored, editable** value the moment the user edits anoth
 | A value shown, never edited, never stored | `F` column |
 | A value the database computes and keeps | `G` column |
 | A value set once, when the record is created | a default |
-| A value that must hold however the record is written | an `async: false` trigger |
+| A value that must hold however the record is written through the API | a `before_insert` / `before_update` trigger (action-dsl.md § Before-write triggers), or an `async: false` trigger |
 | A value suggested while the user edits | **a reaction** |
 
 A reaction is an input aid, not an invariant. It runs in the UI only: a form, an editable grid, and bulk update (per selected record). A write over the API, an import or a DSL `update()` runs none. Never on load, never on a value the server returns after save.

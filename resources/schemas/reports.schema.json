@@ -211,6 +211,7 @@
 				"chartSize": { "type": "string", "enum": ["sm", "m", "l", "xl"] },
 				"clickAction": { "type": "string", "enum": ["crossFilter", "drillThrough", "none"] },
 				"showTrend": { "type": "boolean" },
+				"cumulative": { "type": "boolean", "description": "Funnel only: each stage counts everything that reached it or went further (sum and count aggregations)." },
 				"series": {
 					"description": "CROSS-SOURCE overlay series (bar/horizontalBar/line/area) — a single series OR an array. Each aligns on the shared category axis.",
 					"oneOf": [
@@ -442,11 +443,11 @@
 					"description": "Whether the user must provide a value. Stored inverted as `param.is_nullable`. There is no `isRequired` spelling — `ReportParamDef` reads this key only."
 				},
 				"default": {
-					"description": "Default value applied if the user doesn't provide one"
+					"description": "Default value applied if the user doesn't provide one. A range param (`params.range`) takes a span code (`\"thisYear\"`), `{ \"preset\": \"thisYear\" }` or `{ \"from\": \"2026-01-01\", \"to\": null }`; a span is worked out on the day the report runs."
 				},
 				"params": {
 					"type": "object",
-					"description": "Field-type-specific params, nested under this key — there is no top-level `link`. A `lookup` param needs `{ \"link\": { \"entity\": \"<code>\", \"otherKey\": \"<column>\" } }`; `otherKey` auto-fills from the target's PK when omitted. Without `params.link` a lookup param installs, warns, and has no autocomplete. `min` / `max` may be `\"@<code>\"` of another param of this report — `{ \"min\": \"@date_from\" }` keeps Date To from preceding Date From in the parameter dialog; install refuses an `@` naming no param, or the param itself."
+					"description": "Field-type-specific params, nested under this key — there is no top-level `link`. A `lookup` param needs `{ \"link\": { \"entity\": \"<code>\", \"otherKey\": \"<column>\" } }`; `otherKey` auto-fills from the target's PK when omitted. Without `params.link` a lookup param installs, warns, and has no autocomplete. `min` / `max` may be `\"@<code>\"` of another param of this report — `{ \"min\": \"@date_from\" }` keeps Date To from preceding Date From in the parameter dialog; install refuses an `@` naming no param, or the param itself. A `date` / `datetime` param with `{ \"range\": true }` holds one period `{ from, to }` (either end may be empty) in one control with preset spans, instead of two params; `{ \"presets\": [...] }` narrows the spans offered (`today`, `yesterday`, `last7`, `last30`, `thisMonth`, `lastMonth`, `thisQuarter`, `lastQuarter`, `thisYear`, `lastYear`, `mtd`, `qtd`, `ytd`), and `min` / `max` (a day, `today`, `now()`) bound both ends. A filter reads it as `{ \"c\": \"close_date\", \"o\": \"between\", \"v\": \"@period\" }` (an open end becomes `>=` / `<=`), or as `@period.from` / `@period.to`. See docs/business-logic/parameters.md."
 				}
 			},
 			"additionalProperties": false

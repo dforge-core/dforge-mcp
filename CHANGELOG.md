@@ -4,6 +4,20 @@ All notable changes to `@dforge-core/dforge-mcp`. This project uses semver-ish
 `0.1.0-rc.N` pre-release tags; the published version is set at publish time via
 the release workflow, so committed `package.json` versions are placeholders.
 
+## 0.2.69 - 2026-12-11
+
+**Skills synced with dForge-core.** `manifest.md`: the default dashboard's grid bounds are `h` ≤ 24 and `y + h` ≤ 240; a markdown tile's `body` and a section-header's text are strings, and a language map there is refused (core #1821); `dforge_module_validate`, pack and install apply the same rules to `ui/dashboards.json` (core #1825), and a dashboard needs the module's root folder.
+
+`dforge_module_validate` and `module pack` now warn when the module's own name or description (`translations/<locale>.json`, `module` block) is missing in a declared language. An action's `logHistory: false` keeps its run out of the record's history.
+
+`action-dsl.md`: a new section on `before_insert` / `before_update` triggers (a row filled or refused ahead of the write, what can be assigned, the concurrency guard), and trigger and webhook event names are lower case only (core #1909). `reactions.md` points to it.
+
+`dforge_trigger_add` takes `before_insert` and `before_update`. They are never async: `async` is left out of the written trigger, and `async: true` is refused (the platform refuses it at pack and install). Every other event keeps `async` defaulting to true.
+
+`reports.md` and `action-dsl.md`: the date range param (`params.range: true`, `range=true presets=[...]` in an action), its spans, `between` and `@period.from` / `@period.to` in a filter, and what a call that omits the period gets.
+
+`@dforge-core/metadata` ^0.0.70, `@dforge-core/dforge-cli` ^0.2.57.
+
 ## 0.2.68 - 2026-12-09
 
 **`dforge_module_plan` validate keeps the build record.** Validating a built module again (after `docs/REQUIREMENTS.md` or `docs/DESIGN.md` changed, e.g. in a `begin_change` iteration) rewrote `docs/phase.json` from scratch and lost `phases` and `iterations`, so `check` reported nothing built and a declined phase was proposed again. It now keeps both (core #1772).

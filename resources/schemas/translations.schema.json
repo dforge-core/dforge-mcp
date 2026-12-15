@@ -44,6 +44,16 @@
 				"$ref": "#/$defs/menu"
 			}
 		},
+		"module": {
+			"type": "object",
+			"description": "The module's own name and descriptions in this language, shown wherever an installed module is listed; a missing or blank key falls back to the English text in manifest.json.",
+			"additionalProperties": false,
+			"properties": {
+				"displayName": { "type": "string", "description": "Translated manifest displayName." },
+				"description": { "type": "string", "description": "Translated manifest description." },
+				"shortDescription": { "type": "string", "description": "Translated manifest shortDescription." }
+			}
+		},
 		"secrets": {
 			"type": "object",
 			"description": "Secret code (manifest \"secrets\") → label and description shown on Admin → Secrets. A locale in supportedLocales must translate every label.",

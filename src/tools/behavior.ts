@@ -27,10 +27,13 @@ export const triggerAddSchema = {
 		.string()
 		.describe("Entity whose events fire this trigger. Cross-module dotted form supported ('fin.invoice')."),
 	event: z
-		.enum(["insert", "update", "delete", "status_change", "any"])
+		.enum(["insert", "update", "delete", "status_change", "any", "before_insert", "before_update"])
 		.describe(
 			"insert/update/delete are obvious. status_change fires only when status field changes value. 'any' " +
-				"fires for all insert/update/delete.",
+				"fires for all insert/update/delete. before_insert / before_update run the action AHEAD of " +
+				"data.insert / data.update, synchronously: what it assigns with [field] = value becomes part of the " +
+				"stored row (a check constraint or NOT NULL sees it) and error() refuses the write. They are never " +
+				"async, are not part of 'any', and a DSL insert()/update() or an import does not run them.",
 		),
 	action: z
 		.string()
@@ -60,9 +63,10 @@ export const triggerAddSchema = {
 		),
 	async: z
 		.boolean()
-		.default(true)
+		.optional()
 		.describe(
-			"When true (the platform default), the action runs in background — recommended for slow actions. " +
+			"Not for before_insert / before_update, which are always synchronous (true is refused). " +
+				"When true (the default for every other event), the action runs in background — recommended for slow actions. " +
 				"When false, it runs in the caller's transaction, so a failing action ROLLS BACK the user's original " +
 				"write. That applies to a trigger on ANOTHER module's entity too: a bridge module CAN veto its " +
 				"host's write, the same way a mandatory extension column already refuses one. So async:false is a " +
@@ -78,20 +82,27 @@ export function triggerAdd(args: z.infer<z.ZodObject<typeof triggerAddSchema>>):
 	if (file.triggers.some((t) => t.code === args.code)) {
 		throw new Error(`Trigger '${args.code}' already exists.`);
 	}
+	const isBefore = args.event.startsWith("before_");
+	if (isBefore && args.async === true) {
+		throw new Error(
+			`A ${args.event} trigger runs before the row is written, inside the request, so it cannot be async. Omit 'async'.`,
+		);
+	}
+	const isAsync = !isBefore && (args.async ?? true);
 	const entry: Record<string, unknown> = {
 		code: args.code,
 		entity: args.entity,
 		event: args.event,
 		action: args.action,
-		async: args.async,
 	};
+	if (!isBefore) entry.async = isAsync;
 	if (args.description) entry.description = args.description;
 	if (args.condition) entry.condition = args.condition;
 	if (args.params) entry.params = args.params;
 	file.triggers.push(entry);
 
 	return makeResult(
-		`Added trigger '${args.code}' on ${args.entity}.${args.event} → action '${args.action}'${args.async ? " (async)" : ""}.`,
+		`Added trigger '${args.code}' on ${args.entity}.${args.event} → action '${args.action}'${isAsync ? " (async)" : ""}.`,
 		{
 			[rel(paths.root, paths.triggers)]: jsonText(file),
 			"manifest.json": jsonText(withTodayStamp(manifest)),
