@@ -4,6 +4,12 @@ All notable changes to `@dforge-core/dforge-mcp`. This project uses semver-ish
 `0.1.0-rc.N` pre-release tags; the published version is set at publish time via
 the release workflow, so committed `package.json` versions are placeholders.
 
+## 0.2.70 - 2026-12-15
+
+**Print template titles are checked for translation.** With `supportedLocales`, `module pack` and `dforge_module_validate` refuse a print template (not a snippet) that has no `print_templates.<code>.label` in a locale; install only warns. `translations.md`: the `print_templates` section is no longer listed as ignored.
+
+**Excel export template names are translatable and checked; card tabs are checked.** `export_templates.<code>.label` in `translations/<locale>.json` names an export template (the grid's Export menu) per locale, required for each `supportedLocales` entry by `module pack` / `dforge_module_validate` (install warns). A `tabGroup` tab of type `section` takes its title from the section's `label`, so a section with none, or a tab naming a section the layout lacks, is refused. `translations.md` documents both, and the `columnGroups` headings it had left out. Needs core with admin 1.45.0.
+
 ## 0.2.69 - 2026-12-11
 
 **Skills synced with dForge-core.** `manifest.md`: the default dashboard's grid bounds are `h` ≤ 24 and `y + h` ≤ 240; a markdown tile's `body` and a section-header's text are strings, and a language map there is refused (core #1821); `dforge_module_validate`, pack and install apply the same rules to `ui/dashboards.json` (core #1825), and a dashboard needs the module's root folder.

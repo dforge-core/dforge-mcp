@@ -101,7 +101,7 @@ Translation files mirror the module's content structure. Each translatable objec
 
 | Section | Translates | Keys are |
 |---|---|---|
-| `entities` | Entity labels (`label`, `desc`) and all field labels | Entity codes → `{ label, desc, fields: { field_code: { label } } }` |
+| `entities` | Entity labels (`label`, `desc`), all field labels and card-layout section headings | Entity codes → `{ label, desc, fields: { field_code: { label } }, columnGroups: { section_code: { label } } }` |
 | `folders` | Folder labels | Folder codes (root folder key from `ui/folders.json`) |
 | `roles` | Role display labels | Role codes (keys from `security/roles.json`, already module-qualified — e.g. `crm.admin`) → `{ label }` |
 | `views` | Data view labels and descriptions (`label`, `desc`) | View codes (keys from `ui/data_views.json`) → `{ label, desc }` |
@@ -109,6 +109,8 @@ Translation files mirror the module's content structure. Each translatable objec
 | `actions` | Action labels, descriptions, param labels **and param dropdown option labels** | Action codes (keys from `ui/actions.json`) → `{ label, desc, params: { param_cd: { label, options: { value: … } } } }` |
 | `reports` | Report `label` and description (`desc`), dataset captions, param labels **and param dropdown option labels**, and **panel titles** (opt-in) | Report codes → `{ label, desc, datasets: { ds_cd: { caption } }, params: { param_cd: { label, options: { value: … } } }, panels: { "<title as authored>": "<translation>" } }`. A report's description is translated by `desc`; the key `description` is rejected by the schema |
 | `storedProcedures` | Result-column headers of a stored procedure (`logic/stored_procedures.json`), shared by every report bound to it | Procedure codes → `{ columns: { column_cd: { label } } }` |
+| `export_templates` | Excel export template names, as the grid's Export menu shows them | Template codes (keys from `ui/export_templates.json`) → `{ label }` |
+| `print_templates` | Print template titles, as the Print menu shows them | Template codes (keys from `ui/print_templates.json`, snippets excluded) → `{ label }` |
 | `entities.<e>.constraints` | Check/unique constraint violation messages (opt-in — warned, not enforced) | Constraint codes → `{ message }` under the owning entity |
 | `messages` | DSL `info` / `warn` / `error` / `exit` texts (opt-in — warned, not enforced) | Exact English text → translated text |
 | `entities.<e>.fields.<f>.options` | Dropdown/radio/flags **option labels** (opt-in) | Option `value` → localized label (string) or `{ label, icon, color }` |
@@ -241,9 +243,36 @@ Role labels are **required and localized** (this changed — older docs said rol
 - **Value is `{ "label": ... }`** — the localized display name. It supersedes the `description` from `roles.json` in that locale; `description` is the English text.
 - **Completeness is enforced.** `TranslationCompletenessValidator` requires `roles.<code>.label` for **every** role in `security/roles.json`, in **every** translation file install reads — each locale in `supportedLocales`. A missing role label fails install with `Label for role '<code>'.` English needs nothing here: it is the role's `description`.
 
-### Sections that are NOT translated (write-time only)
+### Card layout headings and tabs
 
-- `print_templates` — not consumed by the registrar: a template row has no translatable resource. Its name is the `description` in `ui/print_templates.json` in every language. If you include the section, install succeeds and ignores it.
+A `columnGroup` section of `ui/card_layouts.json` that has a `label` is translated under `entities.<entity>.columnGroups.<section_code>.label`, and **completeness is enforced** for the module's own entities (a layout on another module's entity cannot be translated from here). A tab of a `tabGroup` has no title of its own:
+
+- a tab of type `section` shows that section's heading, so the section **must have a `label`** and must exist in the layout — `module pack` refuses a tab that would show its code (`details` on the tab bar, in every language) or no content;
+- a tab of type `set` shows the set column's label, which is the column's own `entities.<e>.fields.<column>.label`.
+
+### Export template names ARE translated — and completeness is enforced
+
+```json
+"export_templates": {
+    "invoices": { "label": "Rechnungen" }
+}
+```
+
+- **Keys are the template codes** from `ui/export_templates.json`; the English name is the template's `description` (the code when it has none). A code the module does not declare is ignored.
+- **Required for every `supportedLocales` entry.** `module pack` and `dforge_module_validate` refuse a missing one: `Name of Excel export template '<code>', as the grid's Export menu shows it.` Install only warns and shows the English name.
+
+### Print template titles ARE translated — and completeness is enforced
+
+```json
+"print_templates": {
+    "quote":    { "label": "Angebot" },
+    "delivery": { "label": "Lieferschein" }
+}
+```
+
+- **Keys are the template codes** from `ui/print_templates.json`; the English title is the template's `description`. A `snippet` has no title: it needs no key, and one written for it is ignored, as is a code the module does not declare.
+- **Required for every `supportedLocales` entry.** `module pack` and `dforge_module_validate` refuse a template with no title in a locale: `Title of print template '<code>', as the Print menu shows it.` Install only warns and shows the English title, so a package packed before the rule still installs.
+- A title the user renamed in the template editor shows as typed until the module is installed again.
 
 `settings` **is** translated: completeness is checked for each declared locale (ship `settings.<cd>.label`), and the setting's English text is its `description` in `settings.json` — the registrar never reads a `label` there.
 
