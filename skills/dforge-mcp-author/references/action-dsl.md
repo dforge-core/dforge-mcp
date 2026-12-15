@@ -237,7 +237,7 @@ var note = params[note]             // no quotes around param name in this DSL
 | Function | Returns | Description |
 |---|---|---|
 | `insert('entity', { field: value, … })` | Inserted row object | Insert a new record. Returns the full row including auto-filled columns (PK, audit, number sequences). Access returned fields with `result.field_name`. A file or image column takes a staged upload (`{ $tempId, fileName, mimeType }`), a `printPdf()` result, or `null` to clear it; a value naming a stored file is refused, because the file belongs to the record that holds it. |
-| `select('entity', opts?)` | Array of row objects | Structured multi-row read — see "select()" below. `opts` = `{columns, filter, orderBy, limit, offset, groupBy, having}`, all optional; `columns` may hold aggregates (`'count(*) as n'`). Prefer over `query()` for row-shaped reads and for counts and sums. |
+| `select('entity', opts?)` | Array of row objects | Structured multi-row read — see "select()" below. `opts` = `{columns, filter, orderBy, limit, offset, groupBy, having, lock}`, all optional; `columns` may hold aggregates (`'count(*) as n'`). Prefer over `query()` for row-shaped reads and for counts and sums. |
 | `update('entity', key, { field: value, … })` | Rows affected (number) | Update the row(s) matched by `key`. Refreshes update-phase server defaults (audit `last_updated` / `last_updated_by`) and coerces values like `insert()`. A value may be `{ inc: n }` instead of a literal — adds `n` to the column's CURRENT value, so concurrent callers accumulate instead of overwriting. Use it for every counter / balance / quantity. |
 | `delete('entity', key)` | Rows affected (number) | Delete the row(s) matched by `key`. |
 | `query('SQL', { arg: value })` | Array of row objects | Execute parameterized SQL. Use `@argName` placeholders. Schema-qualified table names (`crm.contact`). Access row fields with `row.field_name` or `row['field_name']`. **Escape hatch** — prefer `select()`/`update()`/`delete()` when the structured shape fits. |
@@ -351,8 +351,18 @@ var queued = select('comm.message', {
   no value here; select its FK column or a nav path (the error message says which). String
   operators on a reference column are rejected for the same reason — filter a nav path like
   `'customer.company_name'` instead.
+- **`lock: true` holds the rows it reads until the run's transaction ends** (`FOR NO KEY UPDATE` on the
+  entity's own table; rows reached through a nav path are not locked), so a concurrent writer of them
+  waits. Use it to serialize writers on a parent row — read the customer with `lock: true` before
+  changing its contacts, so two saves for one customer run one after the other. Do not write the parent
+  back just to take its lock: that restores the value you read over a concurrent edit. It is refused
+  outside a transaction (the lock would end with the read) and with `groupBy`, `having` or an
+  aggregate. A child inserted meanwhile does not clash with it (its foreign-key check takes a weaker
+  lock), but two transactions that lock rows in opposite order can still deadlock; the platform aborts
+  one. A rule that must keep several sibling rows in step belongs in an `insert` / `update` trigger with
+  `async: false` (a `before_*` action cannot change other rows), with the parent locked first.
 - `query()` remains the escape hatch for anything this shape can't express: multi-hop joins, CTEs,
-  `FOR UPDATE`. A count, a sum, or a read that only joins one reference (`'account.account_class'` in a
+  `ON CONFLICT`. A count, a sum, or a read that only joins one reference (`'account.account_class'` in a
   filter) is a `select()`, not a `query()`. A module that uses aggregates needs a platform that has them.
 
 ### Register reads
@@ -862,7 +872,7 @@ be either.
 
 ## SQL in query() — important notes
 
-**Rule: wherever `select()` / `insert()` / `update()` / `delete()` can express it, use them, not `query()`.** That includes counts and sums (`select()` aggregates), a relative change (`update()` with `{ inc: n }`), and a read that joins one reference (a nav path). Hand-written SQL names tables by hand, and a hand-qualified schema fails for a hyphenated module (`ua_accounting.x` when the schema is `ua-accounting`, core #664) — `query()` qualifies a bare table itself, and the structured built-ins resolve it from the entity code. `query()` is the **escape hatch** — reach for it only when the structured built-ins can't express the read/write (an `INSERT … ON CONFLICT` upsert, multi-hop joins, CTEs, `FOR UPDATE`, set-based `UPDATE … FROM`); after a raw write call `touched('entity')`. For row-shaped work prefer `select()` / `insert()` / `update()` / `delete()`: they validate entity codes against metadata, coerce values per column, and (for `insert`/`update`) maintain auto-fill and audit columns.
+**Rule: wherever `select()` / `insert()` / `update()` / `delete()` can express it, use them, not `query()`.** That includes counts and sums (`select()` aggregates), a relative change (`update()` with `{ inc: n }`), and a read that joins one reference (a nav path). Hand-written SQL names tables by hand, and a hand-qualified schema fails for a hyphenated module (`ua_accounting.x` when the schema is `ua-accounting`, core #664) — `query()` qualifies a bare table itself, and the structured built-ins resolve it from the entity code. `query()` is the **escape hatch** — reach for it only when the structured built-ins can't express the read/write (an `INSERT … ON CONFLICT` upsert, multi-hop joins, CTEs, set-based `UPDATE … FROM`); after a raw write call `touched('entity')`. For row-shaped work prefer `select()` / `insert()` / `update()` / `delete()`: they validate entity codes against metadata, coerce values per column, and (for `insert`/`update`) maintain auto-fill and audit columns.
 
 > **`query()` runs on a pooled, shared connection.** Once your statement — or the
 > surrounding transaction, where there is one — finishes, that connection is

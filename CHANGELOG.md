@@ -4,6 +4,12 @@ All notable changes to `@dforge-core/dforge-mcp`. This project uses semver-ish
 `0.1.0-rc.N` pre-release tags; the published version is set at publish time via
 the release workflow, so committed `package.json` versions are placeholders.
 
+## Unreleased
+
+**`select()` can lock the rows it reads; a reaction may only warn.** `action-dsl.md` documents `select()`'s `lock: true` option (rows held until the run's transaction ends, to serialize writers on a parent row; refused outside a transaction and with `groupBy`, `having` or an aggregate) and no longer lists `FOR UPDATE` as a reason to reach for `query()`. `reactions.md` describes a warning-only rule (`warn()` and `{}`, never blocks the save) with the duplicate-check pattern.
+
+**`dforge_view_add` and `dforge_view_modify` accept the `checklist` view type.** They refused it at input validation, so a checklist view could only be written by hand in `ui/data_views.json` (#42).
+
 ## 0.2.71 - 2026-12-15
 
 **Stored procedure names are translated and checked; stale translation keys warn.** A stored procedure with a `description` needs `storedProcedures.<code>.label` per `supportedLocales` entry (`module pack` / `dforge_module_validate` refuse a missing one, install warns), and an exported module keeps it. Install also warns about a translation key naming a view, folder, menu, action, report, setting, print/export template or procedure the module does not declare. `translations.md` documents both. Needs core with admin 1.45.1.

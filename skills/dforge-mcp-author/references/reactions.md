@@ -73,6 +73,7 @@ function priceOn(record) {
 
 - The function gets `record`, the values as the user has them (unsaved, typed by column; a 64-bit key is an exact BigInt), and returns `{ column: value }`. `{}` suggests nothing. A column it returns that `set` does not list is ignored.
 - `warn()` / `info()` show as toasts. `error()` suggests nothing and shows its text.
+- A rule may only warn: return `{}` after `warn()`. `set` still needs one column, which a warning-only rule never changes — list any column the rule sits on. The warning never blocks the save. A duplicate check shows it: select the records with the same email or phone, leave out the record being edited by its key (`record.lead_id`, absent while the record is new), and write the names into the message. A `contains` filter is a case-insensitive pattern (`_` and `%` match anything), so compare for equality in the function, and read every page: a `limit` can cut off the real match behind longer values that merely contain the text.
 - It runs with the user's rights and settings, in a transaction **that is always rolled back**. `insert()` and `update()` change nothing; queued notifications and e-mails are dropped. A `callApi()` is not undone — keep a reaction free of outside effects.
 - The call needs Select and Insert or Update on the entity, and runs only a rule the entity declares.
 - A stale reply is dropped: if a source changed again while it was out, or the user edited a target meanwhile, it is not applied.

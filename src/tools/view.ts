@@ -49,6 +49,7 @@ const dataViewSchema = z
 			"master-detail",
 			"library",
 			"matrix",
+			"checklist",
 		]),
 		label: z.string().optional(),
 		description: z.string().optional(),
