@@ -12,7 +12,7 @@
 			},
 			"description": {
 				"type": "string",
-				"description": "Label shown in the Export menu. Defaults to the template code."
+				"description": "Label shown in the Export menu. Defaults to the template code. Translated per locale under export_templates.<code>.label in translations/<locale>.json, which `module pack` requires for each supportedLocales entry."
 			},
 			"file": {
 				"type": "string",

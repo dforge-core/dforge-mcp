@@ -119,6 +119,16 @@
 						"params": { "type": "object" },
 						"$as": { "$ref": "#/$defs/addedAs" }
 					}
+				},
+				{
+					"type": "object",
+					"required": ["react", "entity"],
+					"additionalProperties": false,
+					"properties": {
+						"react": { "type": "string", "description": "The code of a reaction the entity declares (its `reactions`). Runs it as the form does, over `values`, and writes nothing." },
+						"entity": { "type": "string", "description": "Entity code." },
+						"values": { "$ref": "#/$defs/values", "description": "The record as the user is editing it, saved or not." }
+					}
 				}
 			]
 		},
@@ -157,6 +167,24 @@
 								"code": { "type": "string" },
 								"contains": { "type": "string" }
 							}
+						}
+					}
+				},
+				{
+					"type": "object",
+					"required": ["message"],
+					"additionalProperties": false,
+					"properties": {
+						"message": {
+							"type": "object",
+							"additionalProperties": false,
+							"properties": {
+								"level": { "enum": ["info", "warning", "warn"] },
+								"matches": { "type": "string", "description": "A regular expression the message text matches." },
+								"contains": { "type": "string", "description": "Text the message contains, case aside." },
+								"count": { "type": "integer", "minimum": 0, "description": "How many messages match. Without it, at least one; 0 says none." }
+							},
+							"description": "Over the info() / warn() messages that the test's action and react steps returned."
 						}
 					}
 				},

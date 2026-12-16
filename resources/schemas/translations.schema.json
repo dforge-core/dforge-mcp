@@ -103,11 +103,15 @@
 		},
 		"storedProcedures": {
 			"type": "object",
-			"description": "Stored-procedure code (logic/stored_procedures.json) → result-column headers. A header belongs to the procedure, not to a report: every dataset bound to the procedure shows the same translation. A dataset's columnsDef label overrides it with a literal, so leave the label out of columnsDef to keep the column translated. Required, per declared column, by `module pack` / `module validate` for each non-English supported locale; install only warns.",
+			"description": "Stored-procedure code (logic/stored_procedures.json) → its name (`label`) and result-column headers. A header belongs to the procedure, not to a report: every dataset bound to the procedure shows the same translation. A dataset's columnsDef label overrides it with a literal, so leave the label out of columnsDef to keep the column translated. Required, for each procedure with a description and each declared column, by `module pack` / `module validate` for each non-English supported locale; install only warns.",
 			"additionalProperties": {
 				"type": "object",
 				"additionalProperties": false,
 				"properties": {
+					"label": {
+						"type": "string",
+						"description": "The procedure's name, as the report editor's source picker lists it."
+					},
 					"columns": {
 						"type": "object",
 						"description": "Result column code → header.",
@@ -128,6 +132,13 @@
 		"print_templates": {
 			"type": "object",
 			"description": "Print template code (ui/print_templates.json) → label: the title shown where a form is picked for printing. A snippet has no title.",
+			"additionalProperties": {
+				"$ref": "#/$defs/labelOnly"
+			}
+		},
+		"export_templates": {
+			"type": "object",
+			"description": "Excel export template code (ui/export_templates.json) → label: the name shown in the grid's Export menu.",
 			"additionalProperties": {
 				"$ref": "#/$defs/labelOnly"
 			}
