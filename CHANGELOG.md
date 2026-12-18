@@ -4,6 +4,15 @@ All notable changes to `@dforge-core/dforge-mcp`. This project uses semver-ish
 `0.1.0-rc.N` pre-release tags; the published version is set at publish time via
 the release workflow, so committed `package.json` versions are placeholders.
 
+## 0.2.71 - 2026-12-18
+
+**Author references document trigger, lock, flag and migration edge cases.** Documentation only, no tool changes.
+
+- `action-dsl.md`: an action's own `[field] = value` write does not reach a `before_update` trigger (guard it with an `async: false` `update` trigger); a `select(..., lock: true)` in a before trigger holds nothing; `old[field]` is read before the write's transaction starts; an `insert` trigger that moves the row out of the caller's folder fails the insert with `ROW_FILTER_REJECTED`; a transacted action's own record is already locked, and non-transacted batches trade deadlocks for partial commits; `error()` rolls back only a transacted action; an action may target another module's entity; `error()` messages are one string literal.
+- `flags.md`: a column without `E` is read-only for every update, with two exceptions on insert (a mandatory column with no default, and a register's posting state, gated by `postAction` / `unpostAction`).
+- `manifest.md`: a migration runs before the upgrade registers folders, roles and actions; a removed field keeps its column and data; converting a typed column to a `G` roll-up in place overwrites the stored values before the migration runs.
+- `menus.md`: what a bridge module's menu may merge into. `data-views.md`: card layouts, with `isDefault` honoured on any install while the view has no default. `security.md`: columns the folder's view does not mark editable are dropped silently. `column-types.md`: an extension column's `link` creates no foreign key. `formulas.md`: `TODAY()` arithmetic in a data column's formula is left empty on an API insert.
+
 ## 0.2.70 - 2026-12-16
 
 **`select()` can lock the rows it reads; a reaction may only warn.** `action-dsl.md` documents `select()`'s `lock: true` option (rows held until the run's transaction ends, to serialize writers on a parent row; refused outside a transaction and with `groupBy`, `having` or an aggregate) and no longer lists `FOR UPDATE` as a reason to reach for `query()`. `reactions.md` describes a warning-only rule (`warn()` and `{}`, never blocks the save) with the duplicate-check pattern.
