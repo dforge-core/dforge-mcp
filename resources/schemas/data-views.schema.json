@@ -48,23 +48,6 @@
 				"viewConfig": {
 					"type": "object",
 					"description": "View-type-specific configuration"
-				},
-				"newRecord": {
-					"type": "object",
-					"description": "Starting state of a record created from this view (+ New). DRAFT for dForge-core#1934: not yet accepted by core.",
-					"properties": {
-						"fromFilter": {
-							"type": "boolean",
-							"default": false,
-							"description": "Seed the new record with the values of the view's equality conditions (from the filter of the data source being added to, see data-views.md; an `=` condition, or an `in` with one value, at the top level or inside an `and` group), as a folder's quickAdd does. `or` groups, `!=`, ranges and `like` seed nothing."
-						},
-						"defaults": {
-							"type": "object",
-							"description": "Field code -> starting value. Wins over `fromFilter` and over the field's own default. Unknown-field rejection at validate/pack is intended but unverified against core.",
-							"additionalProperties": {}
-						}
-					},
-					"additionalProperties": false
 				}
 			},
 			"additionalProperties": false,

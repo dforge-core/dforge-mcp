@@ -174,8 +174,6 @@ Pre-filter which records appear in a data view:
 }
 ```
 
-A view filter only selects records; it does not give a record created from the view the filter's values (a folder's `quickAdd` does). Draft, pending core#1934: `newRecord` in data-views.md → Starting state of a new record.
-
 ### 3. Report dataset filters
 
 Same format inside report dataset definitions:
