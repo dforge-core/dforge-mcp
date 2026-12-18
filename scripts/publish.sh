@@ -142,7 +142,12 @@ ok "@dforge-core/dforge-mcp → $VERSION"
 if [ "$DRY_RUN" -eq 0 ] && [ -z "${CI:-}" ]; then
 	section "npm auth"
 	if ! WHO=$(npm whoami 2>/dev/null); then
-		fail "not logged in — run: ${C_BOLD}npm login${C_OFF}"
+		# Log in on the spot when a terminal is available; npm login needs
+		# one for its browser/prompt flow. Non-interactive runs still fail.
+		{ : >/dev/tty; } 2>/dev/null || fail "not logged in — run: ${C_BOLD}npm login${C_OFF}"
+		echo "  ${C_DIM}not logged in to npm — starting npm login…${C_OFF}"
+		npm login </dev/tty >/dev/tty 2>&1 || fail "npm login failed"
+		WHO=$(npm whoami 2>/dev/null) || fail "still not logged in after npm login"
 	fi
 	ok "logged in as $WHO"
 fi
