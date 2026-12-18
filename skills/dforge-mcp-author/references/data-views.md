@@ -359,6 +359,10 @@ A view can show data from multiple entities (e.g. a dashboard-style view mixing 
 
 Most views only have one source. Order is view-level and applies to the primary (level 0) source.
 
+## Card layouts (`ui/card_layouts.json`)
+
+Layouts are keyed by name; sections are `columnGroup` (1–3 columns of fields), `set` (an inline grid for a set column) and `tabGroup` (tabs that each hold a `columnGroup` or a `set`). A parent with several child collections is one `tabGroup` of `set` tabs: master/detail is a card layout, not a view type. The installer upserts and reaps the module's own layouts and never touches one a tenant drew in the card editor; a layout name already taken by a tenant or another module is skipped, not adopted. `isDefault` is honoured on any install, upgrades included, but only while the module's view has no default yet. **A second module's layout for a host entity is the default only in that module's own folders**; in the host's folders the host's layout stays. Translate a section `label` under `entities.<entity>.columnGroups` (`translations.md`).
+
 ## Common mistakes
 
 - Putting `entityCode` or `columns` at the root — **wrong**. They go inside `dataSources[]`.

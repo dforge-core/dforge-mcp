@@ -91,6 +91,7 @@ A reference entry may declare `onDelete` and/or `onUpdate` to emit an `ON DELETE
 
 - **`cascade`** — deleting the parent deletes its children. Use for owned child collections (line items under their header) so the parent delete isn't blocked by a FK violation.
 - **`setNull`** — nulls the FK column when the parent is deleted; the FK column **must be nullable**.
+- **An extension column's `link` alone creates no foreign key**; declare the constraint in `references` if the link must be enforced. With `setNull`, deleting the parent clears the link silently (no event, no trigger), so the column must be nullable and nothing may depend on the delete being announced.
 - **`restrict` / `noAction`** — block the parent delete while children exist (the safe default; leave the keys off to get this).
 - **`onUpdate`** — fires when the parent's key value changes. A **no-op for immutable `cuid` PKs** (identity-trait entities), so only meaningful for entities keyed on a natural/mutable PK.
 - **Self-healing on reinstall:** the DDL generator reads the live FK's current rule and drops+recreates the FK only when it changed, so changing `onDelete` and reinstalling applies to already-provisioned tenants (and is a no-op otherwise). An unknown value fails install fast.

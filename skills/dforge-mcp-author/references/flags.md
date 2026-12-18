@@ -10,7 +10,7 @@ Valid flags regex: `^[VIEM]*$`
 |---|---|---|
 | `V` | Visible | Column appears in grid / form / card views. Omit to hide from standard UI. |
 | `I` | Identity | Auto-managed by the platform. Used on PK columns, audit timestamps, system fields. Not shown in UI, not directly editable by users, excluded from required validation. |
-| `E` | Editable | User can modify the value in the UI. Omit for read-only. |
+| `E` | Editable | User can modify the value in the UI. Omit for read-only. **A column without `E` is read-only for every update, not only in the UI**: an update naming only such columns is refused ("No valid columns to update"), and in a mixed update they are dropped silently. Triggers, DSL `update()` and an action's own writes on its record can still set it, so `E` is how a counter, a score or a link only a script may write is protected. A hidden foreign key with no flags works. **Two exceptions on insert.** (1) A column that is mandatory and has no default keeps the value the caller sends even without `E` (the insert needs it), so omitting `E` does not make such a column script-only on insert; make it script-only by giving it a default or filling it in a `before_insert` trigger. (2) A register's posting state (`A` / `L`) is not governed by `E` at all: a direct `data.insert` that sets the flag goes to the register engine and posts the document, and posting permission comes from the binding's `postAction` / `unpostAction` (see [registers.md](registers.md)). The default / trigger advice in (1) does not apply to it. |
 | `M` | Mandatory | Required. Resolved into `isNullable: false` at install — see below. |
 
 **Only these 4 letters are valid.** The platform rejects any other characters.

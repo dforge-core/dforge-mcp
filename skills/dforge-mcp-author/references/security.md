@@ -310,6 +310,8 @@ Two halves, both required:
 "entities": { "product": { "viewName": "accountant", "quickAdd": true } }
 ```
 
+A write that names a column the folder's view does not mark editable is not an error when it also names editable ones: `data.update` writes the editable columns and drops the other silently. Alone it is refused with "No valid columns to update". The same user calling `/api/exec` with another folder as context gets that folder's view, or `ENTITY_NOT_ACCESSIBLE` when they hold no right there, so a read-only column holds only while the user has no manager right in a folder bound to a view where it is editable (rights and folders are additive).
+
 The storekeeper folder cannot see `price` or `cost` at all — not on screen, not through a filter, not in an export.
 
 **Per-column overrides** (all optional, each falls back to the entity-level value): `flags`, `orderNum`, `isNullable`, `editMask`, `displayFmt`, `refFilter`, `params`, `formula`. `{}` means "expose this column, override nothing".

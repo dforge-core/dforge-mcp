@@ -17,7 +17,7 @@ Formulas are used in:
   functions). The client throws on navigation, set aggregates and unknown names,
   which leaves the button enabled. See the `canExecute:` section in
   [action-dsl.md](action-dsl.md).
-- **Default values** — a setting's `formula` (e.g. `"formula": "TODAY()"`) or a formula (`F`) column. Note: entity *data* columns have **no** `default`/`defaultValue` key — model a default with an `F` column or set it in action/trigger logic.
+- **Default values** — a setting's `formula` (e.g. `"formula": "TODAY()"`) or a formula (`F`) column. Note: entity *data* columns have **no** `default`/`defaultValue` key — model a default with an `F` column or set it in action/trigger logic. A data column's own `formula` that reads a setting (`$[default_currency]`) is filled on an API insert, but arithmetic on `TODAY()` (`TODAY() + $[days]`) is left empty; compute that one in a `before_insert` trigger.
 - **Filter expressions** (partially)
 - **Validation expressions** (partially)
 
