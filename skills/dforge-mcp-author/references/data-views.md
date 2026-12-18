@@ -371,5 +371,6 @@ Layouts are keyed by name; sections are `columnGroup` (1–3 columns of fields),
 - Object-array order like `[{ column_cd: "...", direction: "asc" }]` — **wrong shape for data views**. Use `string[]` with leading `-` for descending.
 - `viewType` is **optional** — omitted or unknown values fall back to `grid` at runtime. Set it explicitly for any non-grid view (`kanban`, `calendar`, `matrix`, …); a `matrix` view also **requires** a `viewConfig` with `rowAxis`/`colAxis`/`cell`.
 - `viewConfig.parentField` on a `grid` or `list` view — **refused** at validate, pack and install (core #1626): only `tree-grid` reads it, and elsewhere it silently showed a flat list. Set `viewType: "tree-grid"` instead of dropping the key.
+- Filtering a data view on a discriminator column and expecting **+ New** to fill it: **it does not**, a view filter only selects records. Give each kind an entity alias (`dforge://reference/aliases`) and point the view's `entityCode` at it.
 - Inventing view types like `"spreadsheet"` or `"table"` — **wrong**. Use `grid`.
 - A grid-style view over an entity with **no visible scalar column** (no field flagged `V`, or only set columns) — **rejected** at validate/pack. Mark at least one non-set field visible. See the [critical rule above](#critical-rule--the-entity-needs-a-visible-column). `diagram`/`matrix`/`library` are exempt.

@@ -25,6 +25,7 @@ import {
 	checkFieldSpecs,
 	checkToString,
 	checkSetAggregates,
+	checkAliases,
 } from "./validate/entities";
 import { checkDataViews, checkVisibleColumns, checkViewGrouping, checkMenus } from "./validate/views";
 import {
@@ -82,6 +83,7 @@ const CHECKS: Array<(ctx: ValidateContext) => void> = [
 	checkFieldSpecs,
 	checkToString,
 	checkSetAggregates,
+	checkAliases,
 	checkActions,
 	checkTriggersJobsWebhooks,
 	checkActionDsl,

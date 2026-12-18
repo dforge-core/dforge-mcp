@@ -89,6 +89,10 @@ Extension entities in a bridge module have `"extends": "fin.invoice"` at the top
 
 An extension file may also declare `reactions` on its host's entity, calling the bridge's own `logic/functions` library: `crm-pricing` prices a quote line as it is edited. The host columns a rule names go in `deps/<host>.json` as `reaction:<code>`. See `dforge://reference/reactions`.
 
+## One table, several kinds of document
+
+Acts in/out, receipts/issues, sales/purchase invoices in one table: one entity plus an **alias** per kind (`aliasOf` + `filter`), not copies of the entity and not data views alone. See `dforge://reference/aliases`.
+
 ## Seed data ordering
 
 Seed files run in numeric prefix order. Put entities with FK dependencies **after** their targets:

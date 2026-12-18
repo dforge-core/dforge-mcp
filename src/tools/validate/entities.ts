@@ -1,7 +1,7 @@
 // Entity-file checks: references, entity views, field specs, toString, set aggregates.
 
 import { checkFieldSpec, parseSetAggregate } from "../field-rules";
-import type { ValidateContext } from "./context";
+import { isAliasFile, sameModuleBase, type ValidateContext } from "./context";
 
 // Reference columns + references block.
 export function checkReferences(ctx: ValidateContext): void {
@@ -17,7 +17,7 @@ export function checkReferences(ctx: ValidateContext): void {
 				err(where, `link.entity '${target}' is not a known entity (same-module, system, or cross-module dependency)`);
 			}
 			const thisKey = link.thisKey as string | undefined;
-			if (thisKey && !columnsOf[name].has(thisKey)) {
+			if (thisKey && columnsOf[name] && !columnsOf[name].has(thisKey)) {
 				err(
 					where,
 					`link.thisKey '${thisKey}' is not a column on '${name}' — the hidden FK column is missing (FK+Reference is two columns)`,
@@ -31,7 +31,7 @@ export function checkReferences(ctx: ValidateContext): void {
 		const refs = (e.references as Record<string, Record<string, unknown>> | undefined) ?? {};
 		for (const [rname, r] of Object.entries(refs)) {
 			const fromField = (r?.from as Record<string, unknown> | undefined)?.field as string | undefined;
-			if (fromField && !columnsOf[name].has(fromField)) {
+			if (fromField && columnsOf[name] && !columnsOf[name].has(fromField)) {
 				err(`entities/${name}.json → references.${rname}`, `from.field '${fromField}' is not a column on '${name}'`);
 			}
 			const toEntity = (r?.to as Record<string, unknown> | undefined)?.entity as string | undefined;
@@ -159,7 +159,8 @@ export function checkFieldSpecs(ctx: ValidateContext): void {
 export function checkToString(ctx: ValidateContext): void {
 	const { err, warn, entities, columnsOf } = ctx;
 	for (const [name, e] of Object.entries(entities)) {
-		const isExtension = typeof e.extends === "string" && e.extends.length > 0;
+		// An alias without its own template renders records with its base's.
+		const isExtension = (typeof e.extends === "string" && e.extends.length > 0) || isAliasFile(e);
 		const ts: unknown = Object.prototype.hasOwnProperty.call(e, "toString") ? e.toString : undefined;
 		if (ts === undefined || ts === null || (typeof ts === "string" && ts.trim() === "")) {
 			// A missing template degrades display (lookups show raw PKs) but does
@@ -185,9 +186,104 @@ export function checkToString(ctx: ValidateContext): void {
 			);
 		}
 		for (const b of braces) {
-			if (!columnsOf[name].has(b)) {
+			// An alias reads the base's columns; with the base out of reach (another module's) they can't be checked.
+			if (columnsOf[name] && !columnsOf[name].has(b)) {
 				err(`entities/${name}.json`, `'toString' references {${b}}, which is not a column on '${name}'.`);
 			}
+		}
+	}
+}
+
+// Entity aliases: mirrors the installer's AliasRegistrar. An alias is the base's table narrowed by a flat equality
+// `filter`; it owns no columns, so it declares no fields or entity views, and a filter or default can only name a plain
+// column of the base. Everything here is checked against the base only when the base is this module's own entity.
+export function checkAliases(ctx: ValidateContext): void {
+	const { err, entities, fieldDefsOf, aliasBase, manifest } = ctx;
+	for (const [name, e] of Object.entries(entities)) {
+		if (!isAliasFile(e)) continue;
+		const where = `entities/${name}.json`;
+		const target = e.aliasOf as string;
+		const baseCode = sameModuleBase(target, manifest.code as string);
+
+		if (e.fields && Object.keys(e.fields as object).length > 0) {
+			err(
+				where,
+				`an alias declares fields. It has the columns of '${target}'; add a column to that entity (or extend it) instead.`,
+			);
+		}
+		if (e.views && Object.keys(e.views as object).length > 0) {
+			err(where, `an alias declares views. Entity views are declared on '${target}', which owns the columns.`);
+		}
+		if (baseCode !== undefined) {
+			if (baseCode === name) err(where, `an alias of itself. Name the entity it stands for.`);
+			else if (!(baseCode in entities))
+				err(where, `the entity '${target}' it is an alias of is not in this module's manifest.`);
+			else if (isAliasFile(entities[baseCode]))
+				err(where, `an alias of '${target}', which is itself an alias. Name the entity it stands for.`);
+		}
+
+		const readBlock = (key: "filter" | "defaults"): Record<string, unknown> | undefined => {
+			const block = e[key];
+			if (block === undefined) return undefined;
+			if (!block || typeof block !== "object" || Array.isArray(block)) {
+				err(where, `'${key}' must be an object of { column: value } equalities.`);
+				return undefined;
+			}
+			return block as Record<string, unknown>;
+		};
+		const filter = readBlock("filter");
+		const defaults = readBlock("defaults");
+		if (!filter || Object.keys(filter).length === 0) {
+			err(
+				where,
+				`an alias has no "filter". Without one it is the whole of '${target}' under another name; give it the equalities ` +
+					'that tell its records apart, e.g. { "doc_kind": "WorkExecutedActOut" }.',
+			);
+		}
+
+		// Column names compare case-insensitively, as the installer does (StringComparer.OrdinalIgnoreCase).
+		const rawDefs = aliasBase[name] ? fieldDefsOf[name] : undefined;
+		const baseDefs = rawDefs && Object.fromEntries(Object.entries(rawDefs).map(([k, v]) => [k.toLowerCase(), v]));
+		for (const [key, block] of [
+			["filter", filter],
+			["defaults", defaults],
+		] as const) {
+			for (const [col, value] of Object.entries(block ?? {})) {
+				if (!["string", "number", "boolean"].includes(typeof value)) {
+					err(where, `${key}.${col} must be a string, number or boolean (an equality value).`);
+				}
+				if (!baseDefs) continue;
+				const def = baseDefs[col.toLowerCase()];
+				if (!def) {
+					err(where, `${key}.${col}: '${col}' is not a column of '${target}'.`);
+					continue;
+				}
+				const type = (def.columnType as string | undefined) ?? "D";
+				const flags = typeof def.flags === "string" ? def.flags : "";
+				if (type !== "D" && type !== "") {
+					err(
+						where,
+						`${key}.${col}: '${col}' is not a plain column of the base entity's own table (a reference, formula, generated, register or extension column cannot be set).`,
+					);
+				} else if (flags.includes("I")) {
+					err(where, `${key}.${col}: '${col}' is an identity column, whose value the platform generates.`);
+				}
+			}
+		}
+		// The installer only requires the numbering column to exist on the base.
+		const seq = e.numberSequence as Record<string, unknown> | undefined;
+		if (
+			baseDefs &&
+			seq &&
+			typeof seq === "object" &&
+			typeof seq.column === "string" &&
+			!(seq.column.toLowerCase() in baseDefs)
+		) {
+			err(where, `numberSequence column '${seq.column}' is not a column of '${target}'.`);
+		}
+		for (const col of Object.keys(defaults ?? {})) {
+			if (filter && Object.keys(filter).some((k) => k.toLowerCase() === col.toLowerCase()))
+				err(where, `'${col}' is in both "filter" and "defaults". The filter already fixes its value.`);
 		}
 	}
 }

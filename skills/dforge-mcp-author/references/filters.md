@@ -174,6 +174,8 @@ Pre-filter which records appear in a data view:
 }
 ```
 
+A view filter only selects records; a record created from the view does not get the filter's values. To have **+ New** start with them, make the kind an entity alias (`dforge://reference/aliases`), or use a folder's `quickAdd`.
+
 ### 3. Report dataset filters
 
 Same format inside report dataset definitions:

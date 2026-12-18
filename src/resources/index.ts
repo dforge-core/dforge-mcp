@@ -304,6 +304,11 @@ export const resources: ResourceDef[] = [
 			"specialized view configs.",
 	),
 	reference(
+		"aliases",
+		"Entity aliases: one table shown as several kinds of document (aliasOf + equality filter + defaults). " +
+			"A new record created through an alias starts with the kind; rights, views, actions and numbering bind to the alias.",
+	),
+	reference(
 		"menus",
 		"Menus: leaf items use dataViewCode; section nodes omit itemType; icons are Bootstrap names WITHOUT the bi- prefix.",
 	),

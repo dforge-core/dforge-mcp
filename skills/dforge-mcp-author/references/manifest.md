@@ -200,6 +200,8 @@ Modules can extend entities owned by other modules. Declare these in `entities` 
 
 The extension file has `"extends": "fin.invoice"` inside. See MODULE_CONVENTIONS.md for details.
 
+An entity alias (`"aliasOf": "common_act"` plus a `filter`, see `dforge://reference/aliases`) is listed here under its own code like any entity: `"work_executed_act_out": "./entities/work_executed_act_out.json"`.
+
 ## What NOT to put in the manifest
 
 - **Do not** add a `translations` key (e.g. `"translations": { "en-US": "..." }`). There is **no** such manifest field — translation files are auto-discovered at `./translations/{locale}.json`, and non-English locales are declared in `supportedLocales` (English is never listed). The manifest schema is `additionalProperties: false`, so a stray `translations` key fails install.

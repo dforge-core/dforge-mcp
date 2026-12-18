@@ -49,6 +49,12 @@ export interface ValidateContext {
 	columnsOf: Record<string, Set<string>>;
 	fieldDefsOf: Record<string, Record<string, Record<string, unknown>>>;
 	partialColumns: Set<string>;
+	/**
+	 * Entity aliases (`aliasOf` in the file) → the same-module entity they narrow. An alias whose base is another
+	 * module's, missing, or itself an alias maps to undefined: its columns can't be known here, so it has no
+	 * `columnsOf` / `fieldDefsOf` entry and the column checks stand down on it.
+	 */
+	aliasBase: Record<string, string | undefined>;
 	deps: Set<string>;
 	isKnownEntity: (code: string) => boolean;
 	pkOf: (code: string) => string | undefined;
@@ -58,6 +64,18 @@ export interface ValidateContext {
 	actions: Record<string, unknown>;
 	reports: Record<string, unknown>;
 	supportedLocales: string[];
+}
+
+/** True when an entity file declares `aliasOf`. */
+export function isAliasFile(e: Record<string, unknown> | undefined): boolean {
+	return typeof e?.aliasOf === "string" && e.aliasOf !== "";
+}
+
+/** The bare code of a same-module base named by `aliasOf` ('x' or '<this module>.x'); undefined when it names another module's. */
+export function sameModuleBase(aliasOf: string, moduleCode: string): string | undefined {
+	const dot = aliasOf.indexOf(".");
+	if (dot < 0) return aliasOf;
+	return aliasOf.slice(0, dot) === moduleCode ? aliasOf.slice(dot + 1) : undefined;
 }
 
 export function loadContext(moduleDir: string): ValidateContext {
@@ -137,6 +155,23 @@ export function loadContext(moduleDir: string): ValidateContext {
 		fieldDefsOf[name] = fieldDefs;
 	}
 
+	// An alias owns no columns; it has its base's. Resolved after every entity is read, as the base may come later in the map.
+	const aliasBase: Record<string, string | undefined> = {};
+	for (const [name, e] of Object.entries(entities)) {
+		if (typeof e.aliasOf !== "string" || e.aliasOf === "") continue;
+		const base = sameModuleBase(e.aliasOf, manifest.code);
+		const ok = base !== undefined && base in entities && base !== name && !isAliasFile(entities[base]);
+		aliasBase[name] = ok ? base : undefined;
+		if (ok && base) {
+			columnsOf[name] = new Set(columnsOf[base]);
+			fieldDefsOf[name] = { ...fieldDefsOf[base] };
+			if (partialColumns.has(base)) partialColumns.add(name);
+		} else {
+			delete columnsOf[name];
+			delete fieldDefsOf[name];
+		}
+	}
+
 	// A dotted code (cross-module entity, e.g. 'fin.invoice') is only valid if its
 	// module prefix is a declared dependency (or this module's own code). We can't
 	// confirm the entity exists in the other module offline, but this catches refs
@@ -153,6 +188,8 @@ export function loadContext(moduleDir: string): ValidateContext {
 	};
 	const pkOf = (code: string): string | undefined => {
 		if (code in SYSTEM_ENTITY_PK) return SYSTEM_ENTITY_PK[code];
+		const base = aliasBase[code];
+		if (base) return pkOf(base);
 		const e = entities[code];
 		if (e && ((e.traits as string[] | undefined) ?? []).includes("identity")) return `${code}_id`;
 		return undefined;
@@ -175,6 +212,7 @@ export function loadContext(moduleDir: string): ValidateContext {
 		columnsOf,
 		fieldDefsOf,
 		partialColumns,
+		aliasBase,
 		deps,
 		isKnownEntity,
 		pkOf,

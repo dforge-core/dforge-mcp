@@ -4,6 +4,12 @@ All notable changes to `@dforge-core/dforge-mcp`. This project uses semver-ish
 `0.1.0-rc.N` pre-release tags; the published version is set at publish time via
 the release workflow, so committed `package.json` versions are placeholders.
 
+## Unreleased
+
+**Entity aliases documented (dForge-core#1934).** New `aliases.md` reference (`dforge://reference/aliases`): when to give each kind of one table its own alias (`aliasOf` + equality `filter` + `defaults` + own `numberSequence`), the rules and install refusals, and the wiring of rights, views and menus to the alias code. Routed from `dforge-module-build` and `dforge-mcp-author`; `data-views.md`, `filters.md`, `conventions.md` and `manifest.md` point to it. The vendored `entity.schema.json` still lacks `aliasOf` until `@dforge-core/metadata` is released with it (0.0.71 on npm does not have it), so the schema check warns on alias files until then.
+
+**`dforge_module_validate` understands aliases.** It built each entity's column set from its own fields and traits, so a data view over an alias was refused for showing the base's columns, and an alias's inherited `toString` placeholders were refused too. An alias now gets its base's columns (and primary key) when the base is this module's own entity; an alias of another module's entity is not column-checked. An alias with no `toString` inherits the base's without a warning. New `checkAliases` reports what the installer refuses: `fields` or `views` on an alias, an alias of an alias or of itself, a missing base, a missing or empty `filter`, a filter/default column that is not a plain column of the base (or is an identity column), a `numberSequence` column the base lacks, a non-scalar value, and a column in both `filter` and `defaults`. Column names compare case-insensitively, as the installer does. Tests in `test/aliases.test.ts`.
+
 ## 0.2.71 - 2026-12-18
 
 **Author references document trigger, lock, flag and migration edge cases.** Documentation only, no tool changes.
