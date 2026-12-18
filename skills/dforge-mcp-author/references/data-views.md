@@ -329,6 +329,31 @@ Group:
 
 Do **not** use `op`/`args`/`column`/`value` — that format is rejected.
 
+## Starting state of a new record (`newRecord`)
+
+> **Draft, pending dForge-core#1934.** Do not use until core accepts it; the MCP schema lists it so the shape can be reviewed.
+
+When one entity is shown as several kinds of document (same table, a `doc_kind` dropdown, one data view per kind, each filtered on it), **+ New** from a view opens a record with the kind empty. `newRecord` says what a record created from this view starts with:
+
+```json
+"act_work_out": {
+    "dataSources": [{ "entityCode": "common_act",
+        "filter": { "c": "doc_kind", "o": "=", "v": "WorkExecutedActOut" } }],
+    "newRecord": {
+        "fromFilter": true,
+        "defaults": { "direction": "Out", "act_type": "Work" }
+    }
+}
+```
+
+- `fromFilter: true` copies the view filter's equality conditions (`=`, or `in` with one value, top level or in an `and` group) into the new record, the way a folder's `quickAdd` does. `or` groups, `!=`, ranges and `like` seed nothing.
+- `defaults` is a field-code → value map for fields the filter does not pin. It wins over `fromFilter` and over the field's own default.
+- A default does not know which view the user came from, and a save trigger runs after the form is filled in, so `newRecord` is the only place the kind can be known when the form opens.
+- **Open, to settle against core before release:**
+  - *Which filter seeds `fromFilter`.* Proposed: the filter of the data source the new record's entity comes from; its own `filter` if it declares one, otherwise the view-level `filter` (the same rule that applies the view filter to every source). With several data sources, which entity "+ New" creates, and what happens when two sources of the same entity carry different filters, is undecided.
+  - *Precedence and validation.* `defaults` over `fromFilter` over the field's own default, and refusing an unknown field code in `defaults` at validate/pack, are intended behaviour, not yet checked against core.
+- It sets a starting value only: the user can still edit the field, and it does not restrict what a saved record may contain.
+
 ## Sort (`order`)
 
 Sort lives at the **view-def root** (not inside `dataSources[]`) under the key **`order`** — a `string[]` of column codes. Direction is encoded in the string itself:
@@ -371,5 +396,6 @@ Layouts are keyed by name; sections are `columnGroup` (1–3 columns of fields),
 - Object-array order like `[{ column_cd: "...", direction: "asc" }]` — **wrong shape for data views**. Use `string[]` with leading `-` for descending.
 - `viewType` is **optional** — omitted or unknown values fall back to `grid` at runtime. Set it explicitly for any non-grid view (`kanban`, `calendar`, `matrix`, …); a `matrix` view also **requires** a `viewConfig` with `rowAxis`/`colAxis`/`cell`.
 - `viewConfig.parentField` on a `grid` or `list` view — **refused** at validate, pack and install (core #1626): only `tree-grid` reads it, and elsewhere it silently showed a flat list. Set `viewType: "tree-grid"` instead of dropping the key.
+- Expecting "+ New" in a filtered view (one `doc_kind` dropdown, one view per kind) to pre-fill the kind — **it does not**: a view filter only selects records. `newRecord` is the draft fix (pending core#1934, do not use yet); until it lands, the user has to pick the kind. A save trigger can fill it in only when the kind can be derived independently from the record's own data; it cannot know which view the record was created from, so never guess the kind from an empty record.
 - Inventing view types like `"spreadsheet"` or `"table"` — **wrong**. Use `grid`.
 - A grid-style view over an entity with **no visible scalar column** (no field flagged `V`, or only set columns) — **rejected** at validate/pack. Mark at least one non-set field visible. See the [critical rule above](#critical-rule--the-entity-needs-a-visible-column). `diagram`/`matrix`/`library` are exempt.

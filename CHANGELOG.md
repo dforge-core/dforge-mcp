@@ -4,6 +4,10 @@ All notable changes to `@dforge-core/dforge-mcp`. This project uses semver-ish
 `0.1.0-rc.N` pre-release tags; the published version is set at publish time via
 the release workflow, so committed `package.json` versions are placeholders.
 
+## Unreleased
+
+**Draft: `newRecord` on a data view (dForge-core#1934).** `data-views.schema.json` and `data-views.md` describe `newRecord: { fromFilter, defaults }`, the starting state of a record created from a filtered view. Shape only, pending the core side; not to be released before core accepts it. Before release: settle which filter seeds `fromFilter` with several data sources or both view-level and source-level filters, and verify default precedence and unknown-field rejection against core once #1934 lands.
+
 ## 0.2.71 - 2026-12-18
 
 **Author references document trigger, lock, flag and migration edge cases.** Documentation only, no tool changes.
