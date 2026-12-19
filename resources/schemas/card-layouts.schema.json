@@ -90,7 +90,8 @@
 								"properties": {
 									"column_cd": { "type": "string", "description": "Column code on this entity." },
 									"width": { "type": "integer", "minimum": 1, "description": "Field width in px." },
-									"height": { "type": "integer", "minimum": 1, "description": "Field height in px — for multiline/textarea fields." }
+									"height": { "type": "integer", "minimum": 1, "description": "Field height in px — for multiline/textarea fields." },
+									"hideLabel": { "type": "boolean", "default": false, "description": "Leave the field's label out, so the field uses the whole row. For a section that holds one field (Notes, Description), whose heading already names it." }
 								},
 								"required": ["column_cd"],
 								"additionalProperties": false
@@ -108,7 +109,8 @@
 			"properties": {
 				"type": { "const": "set" },
 				"code": { "type": "string", "description": "Section code, unique within the layout." },
-				"setField": { "type": "string", "description": "Set column code on this entity (columnType 'S')." }
+				"setField": { "type": "string", "description": "Set column code on this entity (columnType 'S')." },
+				"hideTitle": { "type": "boolean", "default": false, "description": "Leave the set's title out of its header and drop the panel's own border: the tab frames it and shows the row count." }
 			},
 			"required": ["type", "code", "setField"],
 			"additionalProperties": false
@@ -127,7 +129,8 @@
 						"type": "object",
 						"properties": {
 							"type": { "type": "string", "enum": ["section", "set"] },
-							"code": { "type": "string", "description": "The referenced section's code, or the set column's code." }
+							"code": { "type": "string", "description": "The referenced section's code, or the set column's code." },
+							"hideTitle": { "type": "boolean", "default": true, "description": "For a set tab: leave the set's title out of its header and drop the panel's border; the tab carries the title and shows the row count. The toolbar stays. On by default; false keeps the set's title and border. Ignored on a section tab." }
 						},
 						"required": ["type", "code"],
 						"additionalProperties": false

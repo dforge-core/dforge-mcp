@@ -6,6 +6,8 @@ the release workflow, so committed `package.json` versions are placeholders.
 
 ## Unreleased
 
+## 0.2.72 - 2026-12-19
+
 **Card layouts and dropdown paths documented (dForge-core#1941).** `data-views.md` (card layouts): a field's `hideLabel`, a set tab hides its title and border by default and shows the row count (`hideTitle: false` keeps them), and a multiline field with no `width` fills its column in a multi-column section. `field-types.md`: a `dropdown` with `params.path` shows as a path of steps, what pack and install refuse, and `params.gridWidth`. The vendored `card-layouts.schema.json` follows `@dforge-core/metadata` once it is released with the `hideTitle` default.
 
 **Entity aliases documented (dForge-core#1934).** New `aliases.md` reference (`dforge://reference/aliases`): when to give each kind of one table its own alias (`aliasOf` + equality `filter` + `defaults` + own `numberSequence`), the rules and install refusals, and the wiring of rights, views and menus to the alias code. Registered as the MCP resource `dforge://reference/aliases` and listed in the `dforge-mcp-author` skill's reference index; routed from `dforge-module-build`. `filters.md`, `conventions.md` and `manifest.md` point to it, and `data-views.md` gains a common mistake: a data view's filter only selects records, so it does not pre-fill the discriminator on **+ New** (give each kind an alias instead). The vendored `entity.schema.json` still lacks `aliasOf` until `@dforge-core/metadata` is released with it (0.0.71 on npm does not have it), so the schema check warns on alias files until then.
