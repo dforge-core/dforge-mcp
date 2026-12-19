@@ -69,6 +69,25 @@
 									}
 								]
 							}
+						},
+						"path": {
+							"type": "object",
+							"description": "dropdown domains: shows every consuming column as a path of steps — a band on the record card, segments in a grid cell. A domain-backed column cannot carry params of its own, so this is the only place to declare its path. Every value must be one of 'options', and none may repeat. See entity.schema.json params.path.",
+							"required": ["steps"],
+							"additionalProperties": false,
+							"properties": {
+								"steps": {
+									"type": "array",
+									"minItems": 1,
+									"items": { "type": "string" },
+									"description": "Option values the record goes through, in order."
+								},
+								"final": {
+									"type": "array",
+									"items": { "type": "string" },
+									"description": "Option values the record can end with. Shown apart, after the steps."
+								}
+							}
 						}
 					}
 				}

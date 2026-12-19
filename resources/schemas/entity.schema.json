@@ -7,9 +7,26 @@
 	"anyOf": [
 		{ "required": ["fields"] },
 		{ "required": ["traits"] },
-		{ "required": ["extends", "reactions"] }
+		{ "required": ["extends", "reactions"] },
+		{ "required": ["aliasOf", "filter"] }
 	],
 	"properties": {
+		"aliasOf": {
+			"type": "string",
+			"pattern": "^([a-z][a-z0-9_-]*\\.)?[a-z][a-z0-9_]*$",
+			"description": "Makes this entity an alias of another: the same table, columns and records, narrowed by `filter`, under its own code. Written as '<module>.<entity>' or the bare code of this module's own entity. An alias has no `fields` (it has the base's), cannot be an alias of an alias, and is reached by its own code: rights, data views, actions, print templates, number sequence, menu and folder row filters all bind to it. A record's audit history, comments and subscriptions stay with the base entity. Several aliases may overlap. Needs `filter`; the other alias properties are `defaults`, `description`, `toString`, `color` and `numberSequence`."
+		},
+		"filter": {
+			"type": "object",
+			"minProperties": 1,
+			"additionalProperties": { "type": ["string", "number", "boolean"] },
+			"description": "Alias only. The discriminator: `{ \"column\": value }`, equalities only, ANDed. It is the boundary of the alias's records on every read and write, and what a new record starts with. A write that leaves a record outside it is refused. Each column must be a plain column of the base entity's own table (not a reference, formula, generated, register or extension column)."
+		},
+		"defaults": {
+			"type": "object",
+			"additionalProperties": { "type": ["string", "number", "boolean"] },
+			"description": "Alias only. What a new record starts with beyond `filter`: `{ \"column\": value }`. The user may change it. A column in `filter` cannot also be here."
+		},
 		"extends": {
 			"type": "string",
 			"pattern": "^[a-z][a-z0-9_-]*\\.[a-z][a-z0-9_]*$",
@@ -604,6 +621,25 @@
 							},
 							"description": "Options for dropdown/flags field types"
 						},
+						"path": {
+							"type": "object",
+							"description": "dropdown field type: shows the field as a path of steps. On the record card it is a band under the toolbar (the first such field of the entity), in a grid cell a row of segments, and the picker lists the steps in this order. It is the order shown, not a rule about which moves are allowed. Every value must be one of 'options', and none may repeat.",
+							"required": ["steps"],
+							"properties": {
+								"steps": {
+									"type": "array",
+									"minItems": 1,
+									"items": { "type": "string" },
+									"description": "Option values the record goes through, in order."
+								},
+								"final": {
+									"type": "array",
+									"items": { "type": "string" },
+									"description": "Option values the record can end with (e.g. won / lost). Shown apart, after the steps; each takes its fill from the option's color."
+								}
+							},
+							"additionalProperties": false
+						},
 						"serverDefault": {
 							"$ref": "#/$defs/serverDefault"
 						},
@@ -618,6 +654,10 @@
 						"currencyColumn": {
 							"type": "string",
 							"description": "currency field type: a scalar column of the same entity holding the ISO 4217 code per record, e.g. a 'currency' dropdown. Each value is formatted in its own record's currency; a total over rows in different currencies shows no symbol. A line reads its header's code through a formula column ([invoice].[currency]). Display only — nothing converts between currencies."
+						},
+						"autoTotal": {
+							"type": "boolean",
+							"description": "false for a numeric value that does not add up (a rate, a price, a percentage): the column then offers only Count as a total or aggregate, with no Sum, Average, Min or Max in the grid totals row, reports or charts."
 						},
 						"pattern": {
 							"type": "string",
