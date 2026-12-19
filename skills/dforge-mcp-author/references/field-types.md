@@ -25,7 +25,7 @@ Source of truth: `server/database/system-modules/metadata/seed-data/field_types.
 | `markdown` | `string` | Markdown editor (Write/Preview tabs), rendered sanitized. | `text` | — |
 | `richtext` | `string` | Rich text WYSIWYG editor, stores sanitized HTML. | `text` | — |
 | `code` | `string` | Code editor (CodeMirror, dForge DSL grammar). | `text` | `defaultLines` |
-| `dropdown` | `string` | Fixed list of options. | `varchar` | `options: ["a","b",…]` or `[{value,label,icon,color}]` |
+| `dropdown` | `string` | Fixed list of options. | `varchar` | `options: ["a","b",…]` or `[{value,label,icon,color}]`; `path: {steps, final?}` shows it as a path of steps (below) |
 | `flags` | `string` | Multiple checkboxes with letter flags. | `varchar` | `optionSets`, `style: "buttons"` |
 | `tags` | `string` | Free-form comma-separated tag list. | `varchar` or `text` | `options` (optional suggestions) |
 | `color` | `string` | Color picker. | `varchar(20)` | — |
@@ -156,6 +156,8 @@ These are the field type names LLMs tend to invent. **They are all wrong.**
 | `phoneNumber` | `phone` |
 
 ## Conditional colour and read-only (`params.fieldOptions`)
+
+A `dropdown` with `params.path` (`{ "steps": [...], "final": [...] }`, option values) is drawn as a path of steps: on the record card the first such column of the entity is a band under the toolbar, in a grid or kanban card it is a row of segments, and the picker lists the steps in order, then the results, then the other options. It is the order shown, not a rule about which moves are allowed. Every value must be one of `options` and none may repeat; pack and install refuse otherwise, and refuse a `path` on a column that takes its options from a `domain` (core #1941). A grid column's default width is `params.gridWidth` in px; give a column with a long path or badge a narrower one.
 
 Any column can colour its value, or lock it, per record: `params.fieldOptions.foreColor` / `backColor` are formulas that return a colour (a theme name — `danger`, `warning`, `success`, `info`, `accent`, `muted` — or CSS) or `''`; `canEdit` returns false to make the field read-only on that record. `$value` stands for the column itself, so a rule declared once on a column domain fits every column using it: `IF($value < 0, 'danger', '')`. Not-equal is `!=` (there is no `<>`). Validate, pack and install refuse a rule that does not parse or calls an unknown function. An option with a `color` is drawn as one pill; the icon takes the same colour unless it is packed (`"bi-circle|#6c757d"`).
 
