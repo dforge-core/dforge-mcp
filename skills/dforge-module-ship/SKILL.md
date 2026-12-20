@@ -45,7 +45,7 @@ Beyond the list above it also:
   **warnings**. Neither `dforge-cli module validate` nor `module pack` (0.2.43) runs
   JSON-schema validation, so this is the only offline schema check: read them.
 - validates `tests/*.test.json`
-- flags empty seed stubs, views with `columns: []`, `folder:` keys in role rights,
+- flags empty seed stubs, views with `columns: []`, a `folder:` key naming no folder or carrying a right but `E`, a role granted to everyone with no folder, a `personal` folder whose entities are not narrowed by `isCurrentUser`,
   manifest dependencies with no `deps/<code>.json`, and menu / folder / entity
   coverage gaps (grouped per folder; fix by restricting the menu with `folders` or
   adding the entity to the folder)
@@ -90,9 +90,9 @@ the platform validator rejects:
    `SUM([set].[field])`, never a Formula (`F`), and it aggregates a **physical**
    child column (`D` or same-row `G`). A virtual `F`/`R`/`S` child fails with
    `column old.<field> does not exist`.
-3. **Rights keys** — actions/reports take a **colon** (`action:x`); no
-   `folder:<code>` keys (the CLI rejects them; folder-to-role binding is an open
-   platform question); entities are bare or cross-module-dotted; deny by
+3. **Rights keys** — actions/reports take a **colon** (`action:x`);
+   `folder:<code>` keys name a folder of the module and take `E` (module code for the root,
+   `<module>_<child>` below); no `members` (it is `grantedTo`) and no `roles` map in `folders.json`; entities are bare or cross-module-dotted; deny by
    omitting, never `""`.
 4. **Manifest** — no `translations` key; non-English locales in
    `supportedLocales` (never `en`/`en-US`); `moduleId` a valid UUID; `version`

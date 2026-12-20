@@ -114,9 +114,9 @@ Enough to author inline; load the linked reference for the full detail.
   under `children` — never write nested `items` by hand, use `parentPath`. → `menus`
 - **Rights keys:** same-module entity bare (`product`); cross-module entity
   dotted (`fin.invoice`); actions/reports take a **colon** —
-  `action:approve`, `report:summary` (never a dot). Never `folder:<code>`:
-  the CLI rejects it and the tools refuse it (folder-to-role binding is an open
-  platform question, tell the user). Deny by
+  `action:approve`, `report:summary` (never a dot). `folder:<code>` (`"E"` only; module
+  code for the root, `<module>_<child>` below) is for a role with `grantedTo: "everyone"`:
+  it names the folders that role applies in. Deny by
   omitting the key, never `""`. `roles.json` carries `description` + `rights`
   only — no `label`. → `security`
 - **Action `script`** in `ui/actions.json` is a bare filename (no path, no
@@ -371,8 +371,8 @@ mechanism built.
    `<code>.admin` baseline is the sole exception; include its existing rights
    when showing the actual rights matrix.
 3. **Reflect the role list back** before computing rights. Get confirmation.
-   A matrix row that cannot be satisfied (for example `folder:` rights) is an open
-   platform question — report it, do not silently drop the row.
+   A matrix row for a folder is a note for the tenant admin (assign the role in that folder),
+   except on a role every user holds, where it is a `folder:<code>` key in the role's `rights`.
 4. **Show the rights matrix as a table** (rows = entities/actions/reports,
    columns = roles, cells = rights strings), each cell explained by the verb it
    maps to. Get sign-off. Include a row for every dependency entity a lookup
@@ -400,12 +400,14 @@ whether the current user holds a role. Every permission is a right in the role's
 must do different things, build separate actions and grant `E` per role.
 
 Rights are **additive** — multiple roles UNION, never revoke. Entities take any
-subset of `SIUDC`; actions/reports take `E`. A role is not bound to a
-folder in `roles.json` (`folder:<code>` is refused): the tenant admin assigns
-`user_role(user, role, folder)`, and the module's roles go to the installer in the
-module root folder automatically. A folder only gives navigation; data access comes
-from entity rights plus the folder's row filter. So a design row for `folder:<x>`
-is a note for the admin, not a rights key — never write `roles` into `folders.json`.
+subset of `SIUDC`; actions/reports/folders take `E`. A role is opened in a folder by the
+tenant admin assigning `user_role(user, role, folder)`; the module's roles go to the installer
+in the module root folder automatically. A role every user holds is `"grantedTo": "everyone"`
+and names its folders itself: at least one `"folder:<code>": "E"` in its own `rights` (module
+code for the root, `<module>_<child>` below). On any other role that key grants nothing. A folder only gives
+navigation; data access comes from entity rights plus the folder's row filter. Never write
+`roles` into `folders.json`. A self-service area ("my profile, my pay slips") is a
+`"personal": true` folder with `isCurrentUser` row filters: `references/security.md`, `patterns/own-card-role.md`.
 
 **5b. Security folders** only if intake said data must be partitioned
 (multi-warehouse, multi-region). Default: root only.
@@ -428,8 +430,8 @@ If the module forbids deleting records, pass `adminRights` (e.g. `SIUC`) to
 > the actions/reports each persona uses.
 
 **Exit:** every entity appears in at least one role's rights with at least `S`.
-Folder-to-role binding is not expressible through role rights (no `folder:`
-keys); state it as an open platform question to the user.
+A role every user holds is `"grantedTo": "everyone"` plus at least one `"folder:<code>": "E"`;
+for every other role, say which folder the tenant admin assigns it in.
 
 ## Backtrack protocol
 

@@ -13,19 +13,35 @@ import {
 } from "../_helpers";
 import type { ValidateContext } from "./context";
 
+/** The filter itself, or a member of its top-level AND, is `{ c, o: "f", v: { fn: "isCurrentUser" } }`. */
+function requiresCurrentUser(filter: unknown): boolean {
+	if (!filter || typeof filter !== "object") return false;
+	const f = filter as Record<string, unknown>;
+	const isCondition = (c: unknown): boolean => {
+		if (!c || typeof c !== "object") return false;
+		const x = c as Record<string, unknown>;
+		const v = x.v as Record<string, unknown> | undefined;
+		return typeof x.c === "string" && x.o === "f" && !!v && typeof v === "object" && v.fn === "isCurrentUser";
+	};
+	if (Array.isArray(f.i)) {
+		const g = typeof f.g === "string" ? f.g.toLowerCase() : "and";
+		return g === "and" && f.i.some(isCondition);
+	}
+	return isCondition(f);
+}
+
 // Folder codes are unique, and each folder viewName names a declared entity view.
 export function checkFolders(ctx: ValidateContext): void {
 	const { paths, err, entities } = ctx;
 	// Folder codes are unique across the whole tree.
-	// Role rights reference a folder flat and path-less (`folder:<code>`), so the
-	// same code in two branches makes the grant ambiguous. Nesting alone doesn't
-	// namespace them.
+	// Translations and menus name a folder by its bare code, so the same code in two
+	// branches is ambiguous. Nesting alone doesn't namespace them.
 	const folderRoot = readJsonOrDefault<Record<string, unknown>>(paths.folders, {});
 	for (const [code, dupPaths] of duplicateFolderCodes(folderRoot)) {
 		err(
 			"ui/folders.json",
 			`folder code '${code}' is used ${dupPaths.length} times (${dupPaths.join(", ")}). Codes must be ` +
-				`unique across the whole tree: role rights say 'folder:${code}' with no path, so duplicates are ambiguous.`,
+				`unique across the whole tree: translations and menus name a folder by its bare code, so duplicates are ambiguous.`,
 		);
 	}
 
@@ -42,6 +58,32 @@ export function checkFolders(ctx: ValidateContext): void {
 	];
 	for (const { path: fpath, node } of folderNodes) {
 		const bindings = (node.entities as Record<string, Record<string, unknown>> | undefined) ?? {};
+		if ("roles" in node) {
+			err(
+				`ui/folders.json → ${fpath}`,
+				'the \'roles\' map on a folder is refused: a role opens a folder with a "folder:<code>": "E" key in its own ' +
+					"rights in security/roles.json",
+			);
+		}
+		if (node.personal === true) {
+			const names = Object.keys(bindings);
+			if (names.length === 0) {
+				err(
+					`ui/folders.json → ${fpath}`,
+					"folder is 'personal' but lists no 'entities', so it would show every entity unfiltered — list each entity " +
+						"with a rowFilter that narrows it to the reader, or drop 'personal'",
+				);
+			}
+			const open = names.filter((n) => !requiresCurrentUser(bindings[n]?.rowFilter));
+			if (open.length > 0) {
+				err(
+					`ui/folders.json → ${fpath}`,
+					`folder is 'personal', but ${open.join(", ")} has no rowFilter that requires an isCurrentUser condition, so the ` +
+						'reader would see everyone\'s records. Add { "c": "owner_id", "o": "f", "v": { "fn": "isCurrentUser" } } ' +
+						'(through a reference: "c": "employee.user_id") as the filter or a member of its top-level AND, or drop \'personal\'',
+				);
+			}
+		}
 		for (const [entityCd, binding] of Object.entries(bindings)) {
 			const viewName = (binding ?? {})?.viewName;
 			if (typeof viewName !== "string" || viewName.trim() === "") continue;

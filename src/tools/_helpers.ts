@@ -482,6 +482,10 @@ export function isReadyToScaffold(moduleDir: string): boolean {
 // Only report: and sp: take a qualified 'module.code' form: those are the two the
 // installer resolves across modules (SecurityRegistrar.AddCrossModuleSecObjects).
 // A dotted action:/folder: key resolves to nothing and is silently skipped.
+//
+// 'folder:<code>' opens a folder of the module's OWN package for the role and takes 'E' only. The code is the
+// one a menu names the folder by: the module code for the root, then each child joined with '_'
+// (see folderRightCodes). A role granted to everyone ('grantedTo') must hold at least one.
 
 /** `code` or `dep.code`: an entity / action reference, local or from a dependency. */
 export const DOTTED_CODE_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$/;
@@ -664,6 +668,43 @@ export function walkFolders(root: Record<string, unknown>): FolderNode[] {
 	};
 	visit(root, []);
 	return out;
+}
+
+/**
+ * The codes a role's `folder:<code>` right may name: the module code for the root folder, and each child
+ * joined to its parent's code with `_` (`crm`, `crm_sales`, `crm_sales_east`).
+ */
+export function folderRightCodes(moduleCode: string, root: Record<string, unknown>): string[] {
+	const out = [moduleCode];
+	const visit = (node: Record<string, unknown>, code: string): void => {
+		const children = (node.children as Record<string, unknown> | undefined) ?? {};
+		for (const [key, child] of Object.entries(children)) {
+			if (!child || typeof child !== "object") continue;
+			const flat = `${code}_${key}`;
+			out.push(flat);
+			visit(child as Record<string, unknown>, flat);
+		}
+	};
+	visit(root, moduleCode);
+	return out;
+}
+
+/** Throw unless every `folder:<code>` key of a rights map names a folder of the module. */
+export function assertFolderRightsResolve(
+	moduleCode: string,
+	root: Record<string, unknown>,
+	rights: Iterable<string>,
+): void {
+	const codes = folderRightCodes(moduleCode, root);
+	for (const key of rights) {
+		if (!key.startsWith("folder:")) continue;
+		if (!codes.includes(key.slice("folder:".length))) {
+			throw new Error(
+				`Rights key '${key}' names no folder of this module. Folders: ${codes.join(", ")}. The root folder's ` +
+					"code is the module code; a child's is <parent code>_<child code>.",
+			);
+		}
+	}
 }
 
 /**

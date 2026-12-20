@@ -19,6 +19,7 @@ import {
 	makeResult,
 	withTodayStamp,
 	assertValidRights,
+	assertFolderRightsResolve,
 	walkFolders,
 	diagramKeyProblem,
 	readJson,
@@ -185,12 +186,21 @@ export const roleAddSchema = {
 				"collisions across modules.",
 		),
 	description: z.string(),
+	grantedTo: z
+		.enum(["everyone"])
+		.optional()
+		.describe(
+			"'everyone': every signed-in user of the workspace holds the role without an admin assigning it. The only " +
+				"value; leave it out for an ordinary role. Such a role applies only in the folders it has a " +
+				"'folder:<code>' right on, so `rights` must hold at least one. (Replaces the refused `members: \"*\"`.)",
+		),
 	rights: z
 		.record(z.string(), z.string())
 		.describe(
 			"Map: object code → rights string. Keys: same-module entity bare ('product'), cross-module entity " +
 				"dotted ('fin.invoice'), action/report/SP/folder with a COLON prefix ('action:approve', " +
-				"'report:summary', 'sp:rpt_totals', 'folder:east') — never a dot. Values: entities use " +
+				"'report:summary', 'sp:rpt_totals', 'folder:crm_sales') — never a dot. 'folder:<code>' opens a folder " +
+				"of this module: the module code for the root, <parent code>_<child code> below it. Values: entities use " +
 				"'S'/'I'/'U'/'D'/'C' (e.g. 'SIUDC'); actions/reports/SPs/folders use 'E'. A report with a " +
 				"datasetType 'S' dataset needs BOTH 'report:<cd>' and 'sp:<spCd>'. To deny, omit the key (never map " +
 				"to '').",
@@ -200,11 +210,26 @@ export const roleAddSchema = {
 export function roleAdd(args: z.infer<z.ZodObject<typeof roleAddSchema>>): ToolResult {
 	assertValidRights(args.rights);
 	const { paths, manifest } = loadManifest(args.moduleDir);
+	if (args.grantedTo && !Object.keys(args.rights).some((k) => k.startsWith("folder:"))) {
+		throw new Error(
+			`Role '${args.code}' is granted to everyone but has a right on no folder, so it applies nowhere. Add ` +
+				`"folder:<code>": "E" for each folder it opens (the root folder's code is '${manifest.code}').`,
+		);
+	}
+	assertFolderRightsResolve(
+		manifest.code,
+		readJsonOrDefault<Record<string, unknown>>(paths.folders, {}),
+		Object.keys(args.rights),
+	);
 	const roles = readJsonOrDefault<Record<string, unknown>>(paths.roles, {});
 	if (Object.prototype.hasOwnProperty.call(roles, args.code)) {
 		throw new Error(`Role '${args.code}' already exists.`);
 	}
-	roles[args.code] = { description: args.description, rights: args.rights };
+	roles[args.code] = {
+		description: args.description,
+		...(args.grantedTo ? { grantedTo: args.grantedTo } : {}),
+		rights: args.rights,
+	};
 	return makeResult(`Added role '${args.code}' with rights on ${Object.keys(args.rights).length} object(s).`, {
 		[rel(paths.root, paths.roles)]: jsonText(roles),
 		"manifest.json": jsonText(withTodayStamp(manifest)),
@@ -238,6 +263,13 @@ export const folderAddSchema = {
 			color: z.string().optional(),
 			icon: z.string().optional(),
 			inheritSecurity: z.boolean().optional(),
+			personal: z
+				.boolean()
+				.optional()
+				.describe(
+					"A folder about the reader (own profile, pay slips, requests): listed in the My Work space, not the " +
+						"folder tree. Every entity in it needs a rowFilter requiring isCurrentUser, or install refuses it.",
+				),
 			entities: z.record(z.string(), z.unknown()).optional(),
 			children: z.record(z.string(), z.unknown()).optional(),
 		})
@@ -263,14 +295,13 @@ export function folderAdd(args: z.infer<z.ZodObject<typeof folderAddSchema>>): T
 		cursor = children[seg] as Record<string, unknown>;
 	}
 
-	// Folder codes must be unique across the WHOLE tree, not just among siblings:
-	// role rights reference a folder as `folder:<code>` with no path. A second
-	// 'east' under a different parent would make the grant ambiguous.
+	// Folder codes must be unique across the WHOLE tree, not just among siblings: translations
+	// and menus name a folder by its bare code, so a second 'east' under a different parent is ambiguous.
 	const clash = walkFolders(root).find((f) => f.code === args.code);
 	if (clash) {
 		throw new Error(
 			`Folder code '${args.code}' is already used at '${clash.path}'. Folder codes must be unique across ` +
-				`the whole tree — role rights reference a folder as 'folder:${args.code}' with no path, so a ` +
+				`the whole tree — translations and menus name a folder by its bare code, so a ` +
 				"duplicate is ambiguous. Pick a distinct code (e.g. 'east_central').",
 		);
 	}
@@ -289,7 +320,7 @@ export function folderAdd(args: z.infer<z.ZodObject<typeof folderAddSchema>>): T
 //
 // folder_add only creates; the menu/folder coverage rule needs an entity added
 // to an EXISTING folder. Edits one folder node of ui/folders.json: entity
-// bindings (add/replace + remove), label/description/icon/color/inheritSecurity,
+// bindings (add/replace + remove), label/description/icon/color/inheritSecurity/personal,
 // and removal of optional scalar keys. The result is checked against the
 // vendored folders.schema.json. Never writes a `roles` key.
 
@@ -322,8 +353,12 @@ export const folderModifySchema = {
 	icon: z.string().optional(),
 	color: z.string().optional(),
 	inheritSecurity: z.boolean().optional(),
+	personal: z
+		.boolean()
+		.optional()
+		.describe("A folder about the reader, listed in My Work. Every entity in it needs an isCurrentUser rowFilter."),
 	unset: z
-		.array(z.enum(["description", "icon", "color", "inheritSecurity"]))
+		.array(z.enum(["description", "icon", "color", "inheritSecurity", "personal"]))
 		.optional()
 		.describe("Optional keys to remove from the folder."),
 	addEntities: z
@@ -369,7 +404,7 @@ export function folderModify(args: z.infer<z.ZodObject<typeof folderModifySchema
 	const changed: string[] = [];
 	const warnings: string[] = [];
 
-	for (const k of ["label", "description", "icon", "color", "inheritSecurity"] as const) {
+	for (const k of ["label", "description", "icon", "color", "inheritSecurity", "personal"] as const) {
 		if (args[k] !== undefined) {
 			node[k] = args[k];
 			changed.push(k);
@@ -429,7 +464,7 @@ export function folderModify(args: z.infer<z.ZodObject<typeof folderModifySchema
 
 	if (changed.length === 0) {
 		throw new Error(
-			"Nothing to change: pass at least one of label, description, icon, color, inheritSecurity, unset, " +
+			"Nothing to change: pass at least one of label, description, icon, color, inheritSecurity, personal, unset, " +
 				"addEntities, removeEntities.",
 		);
 	}

@@ -137,6 +137,8 @@ Scope which records are visible in a subfolder. Used in `rowFilter` property on 
 
 Generates: only stock records where `warehouse_id = 2001` appear in this folder.
 
+A record created in a folder starts as the folder's filter says it is the caller's. For each `isCurrentUser` condition the filter requires (alone, or a member of its top-level AND), `data.insert` fills a column the caller did not send: a `user` column gets the caller (`owner_id`); a reference compared directly (`owner`) gets its key; a path through a reference (`employee.user_id`) gets the key of the one `employee` the caller may read whose `user_id` is theirs. Those columns are marked auto-filled, so the form does not ask for them. A NOT NULL one that stays empty (no such employee, or several) is refused as a missing required column. A value the caller sends for an editable column is kept and still judged by the filter; for a read-only column it is dropped and the caller's own stands.
+
 For compound filters on a folder:
 
 ```json

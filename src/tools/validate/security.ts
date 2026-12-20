@@ -3,7 +3,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { sectionBody } from "../design-doc";
-import { DOTTED_CODE_RE, readJsonOrDefault, checkSecurityCoverage } from "../_helpers";
+import { DOTTED_CODE_RE, readJsonOrDefault, checkSecurityCoverage, folderRightCodes } from "../_helpers";
 import type { ValidateContext } from "./context";
 import { MATRIX_FORMAT_HINT, parsePermissionsMatrix, sortRights } from "../permissions-matrix";
 import { buildPhaseCheck } from "../plan/build-phases";
@@ -20,7 +20,7 @@ function rolesDue(moduleDir: string): boolean {
 
 // Role rights keyed on real objects.
 export function checkRoleRights(ctx: ValidateContext): void {
-	const { paths, manifest, err, warn, deps, isKnownEntity, roles, actions, reports } = ctx;
+	const { paths, manifest, err, deps, isKnownEntity, roles, actions, reports } = ctx;
 	const storedProcedures = readJsonOrDefault<Record<string, unknown>>(paths.storedProcedures, {});
 	// report: and sp: may be qualified 'module.code'; only a foreign module's objects are out of sight.
 	// Codes are [a-z][a-z0-9_]* (no dots), so the single dot is unambiguous — a
@@ -53,8 +53,25 @@ export function checkRoleRights(ctx: ValidateContext): void {
 			err(`roles → ${rcode}`, `grants on '${key}' but no such ${noun} exists in ${file}`);
 		}
 	};
+	const folderCodes = folderRightCodes(manifest.code, readJsonOrDefault<Record<string, unknown>>(paths.folders, {}));
 	for (const [rcode, r] of Object.entries(roles)) {
 		const rights = (r.rights as Record<string, string> | undefined) ?? {};
+		if ("members" in r) {
+			err(
+				`roles → ${rcode}`,
+				`'members' was renamed: write "grantedTo": "everyone" for a role every signed-in user holds, and remove 'members'`,
+			);
+		}
+		if (r.grantedTo !== undefined) {
+			if (r.grantedTo !== "everyone") {
+				err(`roles → ${rcode}`, `'grantedTo' is '${String(r.grantedTo)}'; the only value is "everyone"`);
+			} else if (!Object.keys(rights).some((k) => k.startsWith("folder:"))) {
+				err(
+					`roles → ${rcode}`,
+					`granted to everyone but has a right on no folder, so it applies nowhere — add "folder:<code>": "E" for each folder it opens`,
+				);
+			}
+		}
 		for (const key of Object.keys(rights)) {
 			if (key.startsWith("action:")) {
 				const a = key.slice("action:".length);
@@ -64,16 +81,13 @@ export function checkRoleRights(ctx: ValidateContext): void {
 			} else if (key.startsWith("sp:")) {
 				checkObjectKey(rcode, key, "sp", storedProcedures, paths.storedProcedures, "logic/stored_procedures.json");
 			} else if (key.startsWith("folder:")) {
-				// `dforge-cli module validate` rejects this prefix in role rights. The
-				// vendored folders.schema.json has no 'roles' key either, so the offline
-				// tooling cannot say what replaces it. Report early, state exactly that.
-				warn(
-					`roles → ${rcode}`,
-					`rights key '${key}': the CLI's role-rights check rejects the 'folder:' prefix ('cli: role rights keys'), so pack fails. ` +
-						"The CLI points at a 'roles' map inside the folder in folders.json, but the vendored folders.schema.json " +
-						"does not define one, so this tool cannot confirm how a role is bound to a folder. Remove the key and " +
-						"ask the platform owners how to grant folder access.",
-				);
+				// A folder of this module, by the code a menu names it by (module code for the root, <parent>_<child> below).
+				if (rights[key] !== "E") {
+					err(`roles → ${rcode}`, `'${key}' is "${rights[key]}"; the only right on a folder is "E" (enter it)`);
+				}
+				if (!folderCodes.includes(key.slice("folder:".length))) {
+					err(`roles → ${rcode}`, `'${key}' names no folder of this module. Folders: ${folderCodes.join(", ")}`);
+				}
 			} else if (!isKnownEntity(key)) {
 				// An entity rights key: same-module, a system entity (user, document,
 				// …), or a declared cross-module dependency. Reuse the same resolver
@@ -146,14 +160,6 @@ export function checkPermissionsAgainstDesign(ctx: ValidateContext): void {
 					`the design denies '${r.object}' (${r.statements.join(", ") || "no statement"}) but roles.json grants '${have}'`,
 					"perm:denied-but-granted",
 				);
-			continue;
-		}
-		if (!have && r.object.startsWith("folder:")) {
-			warn(
-				where,
-				`the design grants '${r.rights}' on '${r.object}', but roles.json has no folder keys: a role reaches a folder through a user_role assignment (user, role, folder) made by the tenant admin, and folder access only gives navigation — data access comes from entity rights. Remove the row and write the folder assignment as a note`,
-				"perm:folder-binding",
-			);
 			continue;
 		}
 		if (!have) {

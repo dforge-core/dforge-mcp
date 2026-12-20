@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { entityConfigure, manifestSet } from "../src/tools/configure";
 import { actionAdd, actionModify } from "../src/tools/action-add";
 import { menuAdd } from "../src/tools/menu";
-import { roleRightSet, roleAddChecked } from "../src/tools/role-right";
+import { roleRightSet } from "../src/tools/role-right";
+import { roleAdd, folderAdd } from "../src/tools/adds";
 import { viewAdd } from "../src/tools/view";
 import { seedAdd } from "../src/tools/seed";
 import { applyToDisk } from "../src/tools/apply";
@@ -221,23 +222,42 @@ describe("dforge_action_modify", () => {
 });
 
 describe("role folder: rights", () => {
-	it("refuses folder: keys in role_right_set and role_add", () => {
+	it("grants a folder by the code a menu names it by: module code for the root, <module>_<child> below", () => {
+		w("security/roles.json", { "shop.admin": { description: "a", rights: { order: "S" } } });
+		const r = roleRightSet({ moduleDir: dir, roleCode: "shop.admin", object: "folder:shop_east", rights: "E" });
+		expect(JSON.parse(r.files["security/roles.json"])["shop.admin"].rights["folder:shop_east"]).toBe("E");
+		expect(() =>
+			roleRightSet({ moduleDir: dir, roleCode: "shop.admin", object: "folder:shop", rights: "E" }),
+		).not.toThrow();
+	});
+	it("refuses a folder the module does not declare, and a right other than E", () => {
 		w("security/roles.json", { "shop.admin": { description: "a", rights: { order: "S" } } });
 		expect(() => roleRightSet({ moduleDir: dir, roleCode: "shop.admin", object: "folder:east", rights: "E" })).toThrow(
-			/NOT expressible/,
+			/names no folder of this module/,
 		);
 		expect(() =>
-			roleAddChecked({
-				moduleDir: dir,
-				code: "shop.user",
-				description: "u",
-				rights: { order: "S", "folder:east": "E" },
-			}),
-		).toThrow(/NOT expressible/);
-		// revoke stays allowed
+			roleRightSet({ moduleDir: dir, roleCode: "shop.admin", object: "folder:shop_east", rights: "S" }),
+		).toThrow(/takes 'E'/);
+	});
+	it("role_add writes grantedTo and requires a folder key with it", () => {
+		const r = roleAdd({
+			moduleDir: dir,
+			code: "shop.self",
+			description: "Everyone",
+			grantedTo: "everyone",
+			rights: { "folder:shop_east": "E", order: "S" },
+		});
+		expect(JSON.parse(r.files["security/roles.json"])["shop.self"].grantedTo).toBe("everyone");
 		expect(() =>
-			roleRightSet({ moduleDir: dir, roleCode: "shop.admin", object: "folder:east", rights: "" }),
-		).not.toThrow();
+			roleAdd({ moduleDir: dir, code: "shop.bad", description: "x", grantedTo: "everyone", rights: { order: "S" } }),
+		).toThrow(/right on no folder/);
+	});
+});
+
+describe("folder personal", () => {
+	it("folder_add accepts personal", () => {
+		const r = folderAdd({ moduleDir: dir, parentPath: "", code: "my", folder: { label: "My", personal: true } });
+		expect(JSON.parse(r.files["ui/folders.json"]).children.my.personal).toBe(true);
 	});
 });
 

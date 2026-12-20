@@ -1,12 +1,37 @@
 # A role that sees only its own records
 
 **Use when** the user says "an employee sees only their own card / requests /
-payslips". Source: core's answer; the `isCurrentUser` filter is in production in other
-modules and the installer accepts it in a folder's `rowFilter`.
-**Verified live** (module `wf`, `mcp-module-test/v5/wf-test`, child folder `my_expenses`, column
-`owner_id` of type `user`): the manager reading `wf/my_expenses` got only the record whose
-`owner_id` is their id, while the same user reading the parent folder `wf` got all 13 rows. The row filter and the id also apply to update and delete, so
-own-row-only is documented for writes (writes not run by us).
+payslips" or wants a self-service area ("My HR": my profile, my pay slips, my leave).
+Source: core `ct_selfsvc` test fixture and `SelfServiceFolderTests` (a "My HR" folder built this way).
+
+## The self-service folder
+
+A folder takes `"personal": true`: the app lists it in the **My Work** space beside the reader's tasks and leaves it out of the
+folder tree. It is presentation only; the row filters decide what the reader sees. Every entity it lists needs a `rowFilter` that
+requires `isCurrentUser` (the filter itself or a member of its top-level AND), directly or through ONE reference, or validate,
+pack and install refuse the folder.
+
+```json
+{
+	"label": "My HR",
+	"personal": true,
+	"inheritSecurity": false,
+	"entities": {
+		"employee": { "rowFilter": { "c": "user_id", "o": "f", "v": { "fn": "isCurrentUser" } } },
+		"payslip": { "rowFilter": { "c": "employee.user_id", "o": "f", "v": { "fn": "isCurrentUser" } } },
+		"leave_request": { "quickAdd": true, "rowFilter": { "c": "employee.user_id", "o": "f", "v": { "fn": "isCurrentUser" } } }
+	}
+}
+```
+
+- **The reader opens it without an admin:** a role with `"grantedTo": "everyone"` and `"folder:<code>": "E"` (the code is
+  `<module>_<child>`, see `references/security.md`), plus the entity rights (`"payslip": "S"`, `"leave_request": "SIU"`).
+- **A view of one record:** `"viewConfig": { "singleRecord": true }` on a "My Profile" data view opens the reader's one row as its
+  card instead of a list of one (with none or several rows it stays a list).
+- **Records created in the folder are the reader's:** `data.insert` fills the column an `isCurrentUser` condition compares
+  (`owner_id`; for `employee.user_id`, the key of the one `employee` the caller may read whose `user_id` is theirs), so the form does
+  not ask for it. Nothing found, or several, and a NOT NULL column is refused as missing. See `references/filters.md`.
+- The older notes below (assigning the role per folder, `inheritSecurity`) still apply when the role is not `grantedTo: everyone`.
 
 ## Mechanism
 
@@ -18,8 +43,8 @@ that folder (`user_role(user, role, folder)`) — the module cannot do it.
    write is refused (fails closed)**, but the same condition in a **view `filter` is silently
    ignored and shows more rows (fails open)** — so keep this scoping in the folder, never in a
    view alone, and check the column type. There is no
-   "linked record" variable (`employee.user_id = me` through a reference does not work), so
-   every entity the role reads carries its own `user` column. `CURRENT_USER_ID()` exists in
+   "linked record" variable, but a path through ONE reference (`employee.user_id`) works in a folder filter,
+   so a child entity need not carry its own `user` column. `CURRENT_USER_ID()` exists in
    `F` formulas, not in row filters.
 2. A folder for this role binds the entity with a row filter:
 
@@ -35,9 +60,8 @@ that folder (`user_role(user, role, folder)`) — the module cannot do it.
 same as in `ui/data_views.json`.) Plain equality only: "my subordinates" through a
 `manager_id` cannot be expressed.
 
-   **The owner column is not filled for you.** A record inserted without `owner_id` has it NULL
-   and is visible to nobody in the own-card folder; set it in the creating action, a trigger, or
-   the entry form. Ids of users come from the `user` lookup (RPC `user.getAll` lists them).
+   **The owner column is filled by `data.insert`** from the folder's `isCurrentUser` condition (card, quick add, REST). A
+   DSL `insert()` or an import is not filled: set it there. Ids of users come from the `user` lookup (RPC `user.getAll`).
 3. The role holds `S` on the entity as usual; the folder narrows the rows. A role
    with the same rights but **no folder assignment sees every row**: say so in the
    design as an admin task, never as something the module guarantees.
@@ -60,10 +84,10 @@ Write the own-card folder as a **child** of the module folder (`children.my_card
 
 ## Design rows
 
-- Fields per Entity: `user_id` (owner) on every entity the role reads.
+- Fields per Entity: `user_id` (owner) on every entity the role reads, or a reference to the entity that carries it (`employee`).
 - Visibility: "<role> sees only records where `user_id` is the current user, in folder `<code>`".
 - Permissions Matrix: only `S` (plus whatever it may change) on those entities; a
-  note that the folder assignment is made by the tenant admin.
+  note that the folder assignment is made by the tenant admin, unless the role is `grantedTo: "everyone"`.
 - Outputs: an export or Excel template run by this role is limited by the folder's row filter (exports always run in a folder).
 
 ## Pitfalls
@@ -71,4 +95,4 @@ Write the own-card folder as a **child** of the module folder (`children.my_card
 - Verification: the test runner acts only as admin, so this is `manual:` (log in
   as the employee, check the grid).
 - The whole check was done with RPC calls as two real users; a module test cannot do it.
-- Do not write `folder:` keys in `roles.json` (rejected by pack).
+- A `folder:` key must name a folder of the module and take `E`; a `roles` map in `folders.json` is refused.

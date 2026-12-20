@@ -106,12 +106,32 @@ Role rights map object codes (entities, actions, reports) to rights strings. Obj
 - `report:sales_pipeline` — a report named "sales_pipeline" (**colon**)
 - `sp:rpt_sales_totals` — a stored procedure from `logic/stored_procedures.json` (**colon**)
 
-> **`folder:<code>` is NOT a valid rights key.** The `dforge-cli` rejects that prefix, and
-> `dforge_role_add` / `dforge_role_right_set` refuse it (`dforge_module_validate` flags existing ones).
-> How a role is bound to a folder is an **open platform question**: the vendored
-> `folders.schema.json` has no `roles` key, so do not write `roles` into `folders.json` either.
-> Say so to the user instead of inventing a binding; folder access is configured by the tenant
-> administrator until the platform owners confirm a supported way.
+- `folder:<code>` — a folder of this module (**colon**). Takes `"E"` only (enter the folder). The code is the one a menu names the
+  folder by: the **module code** for the root folder, `<module>_<child>` below it, joined down the tree (`crm`, `crm_sales`,
+  `crm_sales_east`). A `folder:` key naming no folder of the module, or carrying anything but `"E"` (an empty string included),
+  fails validate, pack and install. The key matters only on a role granted to everyone (below): it says in which folders that role
+  applies. On a role an admin assigns it grants nothing, since the assignment in a folder is what opens it: leave it out there.
+
+> **Never write a `roles` map into `ui/folders.json`.** It is refused (the error names the `folder:` key to write instead). On upgrade,
+> a folder right the package no longer declares is removed from the module's own roles. An ordinary role is still assigned per folder
+> by the tenant admin (`user_role(user, role, folder)`); the package cannot do that, with or without a `folder:` key.
+
+### A role everyone holds (`grantedTo`)
+
+`"grantedTo": "everyone"` makes every signed-in user of the workspace hold the role, with no admin assignment. It is the only value; leave
+the key out for an ordinary role. The old `"members": "*"` is **refused by name** (validate, pack, install, Studio publish). Such a
+role applies only in the folders it has a right on, so it must hold **at least one `folder:` key** or it fails validate, pack and install.
+Its entity rights hold only for the entities those folders list in `entities`, so a grant on an entity the folder does not list does nothing.
+
+```json
+"hr.self": {
+	"description": "Every user: their own HR records",
+	"grantedTo": "everyone",
+	"rights": { "folder:hr_my": "E", "payslip": "S", "leave_request": "SIU" }
+}
+```
+
+A self-service area ("My HR") is a `personal` folder (below) plus a role like this; see `patterns/own-card-role.md`.
 
 `report:` and `sp:` also take a qualified form — `report:fin.ar_aging`, `sp:fin.rpt_ar_aging` — to
 grant on a **dependency's** report or stored procedure. `action:` does not: the
@@ -154,7 +174,7 @@ installer resolves those within this module only, so a dotted one silently grant
     }
 }
 ```
-8. **Folder access is NOT granted through role rights** (`folder:<code>` is rejected by the CLI and by the tools). Folder definitions live in `ui/folders.json`; how a role is bound to a folder is an open platform question (no `roles` key in the vendored `folders.schema.json`). Tell the user it is configured by the tenant administrator rather than inventing a binding.
+8. **Folder access comes from the tenant admin assigning the role in a folder**, not from role rights. The one exception is a role with `"grantedTo": "everyone"`: it names its folders with `"folder:<code>": "E"` in its own `rights` (root code = module code, a child = `<module>_<child>`). Never write `roles` into `folders.json`. A folder only gives navigation: data access still comes from entity rights plus the folder's row filter.
 9. **Don't grant a right on a reference's target just to make the name show up.** A reference column
    resolves its display value for anyone who can read the record carrying it — a read-only driver role
    with `S` on `trip` sees each trip's Vehicle name without any grant on `vehicle`. Grant `S` on the
@@ -250,7 +270,8 @@ Lives in: `ui/folders.json`
 | `color` | string | Hex accent color |
 | `entities` | object | Entity membership (see below) |
 | `children` | object | Subfolder definitions (same shape recursively) |
-| `inheritSecurity` | boolean | Child inherits parent folder's role assignments (the assignment mechanism itself is the open question above) |
+| `inheritSecurity` | boolean | Child inherits parent folder's role assignments |
+| `personal` | boolean | A folder about the reader (own profile, pay slips, requests). Listed in the **My Work** space beside the tasks, left out of the folder tree. Presentation only: what the reader sees is decided by each entity's `rowFilter` and `viewName`. It must list its `entities`, each with a `rowFilter` that requires an `isCurrentUser` condition (the filter itself or a member of its top-level AND, directly or through one reference: `employee.user_id`), or validate, pack and install refuse it. |
 
 ### Entity membership properties
 

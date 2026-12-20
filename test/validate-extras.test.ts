@@ -26,6 +26,8 @@ import { readLibraryFunctions } from "../src/tools/dsl-check";
 const dirs: string[] = [];
 afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
+const OWN = { c: "owner_id", o: "f", v: { fn: "isCurrentUser" } };
+
 const ENTITY = {
 	description: "Thing",
 	toString: "{name}",
@@ -170,12 +172,57 @@ describe("dependency contracts", () => {
 	});
 });
 
-describe("role rights: folder: prefix", () => {
-	it("is reported early, without claiming a supported alternative", () => {
-		const j = run(make({ "security/roles.json": { r: { rights: { thing: "S", "folder:main": "E" } } } }));
-		const w = j.warnings.find((x: { message: string }) => x.message.includes("folder:main"));
-		expect(w.message).toContain("rejects the 'folder:' prefix");
-		expect(w.message).toContain("does not define one");
+describe("role rights: folder: keys, grantedTo, personal folders", () => {
+	const folders = {
+		label: "T",
+		children: { my: { label: "My", personal: true, entities: { thing: { rowFilter: OWN } } } },
+	};
+	const msgOf = (j: { errors: Array<{ where: string; message: string }> }) => msgs(j.errors);
+
+	it("accepts the module code and <module>_<child>", () => {
+		const j = run(
+			make({
+				"ui/folders.json": folders,
+				"security/roles.json": {
+					r: { grantedTo: "everyone", rights: { thing: "S", "folder:t": "E", "folder:t_my": "E" } },
+				},
+			}),
+		);
+		expect(msgOf(j)).not.toContain("folder");
+	});
+	it("refuses a folder the module does not declare and a right other than E", () => {
+		const j = run(
+			make({
+				"ui/folders.json": folders,
+				"security/roles.json": { r: { rights: { thing: "S", "folder:main": "E", "folder:t_my": "S" } } },
+			}),
+		);
+		expect(msgOf(j)).toContain("'folder:main' names no folder of this module");
+		expect(msgOf(j)).toContain('the only right on a folder is "E"');
+	});
+	it("refuses members, and a role granted to everyone with no folder", () => {
+		const j = run(
+			make({
+				"security/roles.json": {
+					a: { members: "*", rights: { thing: "S" } },
+					b: { grantedTo: "everyone", rights: { thing: "S" } },
+				},
+			}),
+		);
+		expect(msgOf(j)).toContain("'members' was renamed");
+		expect(msgOf(j)).toContain("right on no folder");
+	});
+	it("refuses a personal folder whose entity is not narrowed to the reader, and a roles map", () => {
+		const j = run(
+			make({
+				"ui/folders.json": {
+					label: "T",
+					children: { my: { label: "My", personal: true, roles: {}, entities: { thing: {} } } },
+				},
+			}),
+		);
+		expect(msgOf(j)).toContain("has no rowFilter that requires an isCurrentUser");
+		expect(msgOf(j)).toContain("'roles' map on a folder is refused");
 	});
 });
 

@@ -6,6 +6,16 @@ the release workflow, so committed `package.json` versions are placeholders.
 
 ## Unreleased
 
+## 0.2.73 - 2026-12-20
+
+**A role opens a folder with `folder:<code>`; `members` becomes `grantedTo`; personal folders and single-record views (dForge-core, `@dforge-core/metadata` 0.0.73).** The tools and the skills no longer call folder access an open platform question.
+
+- `dforge_role_add` and `dforge_role_right_set` accept `folder:<code>` (`E` only). The code is the module code for the root folder and `<module>_<child>` below it; a key naming no folder of the module is refused. `dforge_role_add` takes `grantedTo: "everyone"` (a role every signed-in user holds) and refuses it without at least one `folder:` key.
+- `dforge_folder_add` and `dforge_folder_modify` take `personal` (a folder about the reader, listed in My Work); `dforge_folder_modify` can `unset` it.
+- `dforge_module_validate` checks `folder:` keys against the module's folders and the value, refuses `members` (renamed `grantedTo`), a role granted to everyone with no folder, a `roles` map on a folder, and a `personal` folder with no entities or an entity whose `rowFilter` does not require `isCurrentUser`. A design Permissions Matrix row for `folder:<code>` is now checked like any other grant.
+- Skills and references: `security.md` (`folder:` keys, `grantedTo`, `personal`), `data-views.md` (`viewConfig.singleRecord`), `filters.md` (the columns `data.insert` fills from an `isCurrentUser` row filter), `patterns/own-card-role.md` (rewritten around a `personal` folder, a `grantedTo` role and `singleRecord`), and the build, ship and checklist texts that said folder binding was unsupported.
+- Vendored `folders.schema.json` and `roles.schema.json` follow `@dforge-core/metadata` 0.0.73; the CLI dependency is `^0.2.60`.
+
 ## 0.2.72 - 2026-12-19
 
 **Card layouts and dropdown paths documented (dForge-core#1941).** `data-views.md` (card layouts): a field's `hideLabel`, a set tab hides its title and border by default and shows the row count (`hideTitle: false` keeps them), and a multiline field with no `width` fills its column in a multi-column section. `field-types.md`: a `dropdown` with `params.path` shows as a path of steps, what pack and install refuse, and `params.gridWidth`. The vendored `card-layouts.schema.json` follows `@dforge-core/metadata` once it is released with the `hideTitle` default.

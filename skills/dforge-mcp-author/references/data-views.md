@@ -134,6 +134,8 @@ A set column on a record card can also be shown as a checklist: declare `fieldTy
 
 Some view types need additional configuration via the `viewConfig` property:
 
+**Any view type** takes `"singleRecord": true`: when the view holds exactly one row for its reader, it opens that row as its card instead of a list of one. With no row or several it stays the list, and stays one however it is filtered afterwards. Use it for a view a folder's row filter narrows to one record, such as "My Profile" in a `personal` folder.
+
 ### Kanban
 
 ```json

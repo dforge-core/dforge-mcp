@@ -47,8 +47,10 @@ import {
 	diagramAdd,
 	dependencyAddSchema,
 	dependencyAdd,
+	roleAddSchema,
+	roleAdd,
 } from "./tools/adds";
-import { roleRightSetSchema, roleRightSet, roleAddChecked, roleAddCheckedSchema } from "./tools/role-right";
+import { roleRightSetSchema, roleRightSet } from "./tools/role-right";
 import { moduleInspectSchema, moduleInspect } from "./tools/module-inspect";
 import { moduleValidateSchema, moduleValidate } from "./tools/module-validate";
 import { triggerAddSchema, triggerAdd, jobAddSchema, jobAdd, webhookAddSchema, webhookAdd } from "./tools/behavior";
@@ -232,7 +234,7 @@ registerTool(
 			"install-blocking), and the CLI's own static checks — the same set dforge_module_pack runs (errors " +
 			"under 'cli: <check>'). Also validates tests/*.test.json, runs every module JSON file against the " +
 			"vendored schemas (schema findings are WARNINGS; the CLI's validate/pack does NOT run schema " +
-			"validation), and flags empty seed stubs, views with `columns: []`, `folder:` keys in role rights, " +
+			"validation), and flags empty seed stubs, views with `columns: []`, a role granted to everyone with no `folder:` key, a `folder:` key naming no folder, " +
 			"manifest dependencies without deps/<code>.json, and menu/folder/entity coverage gaps (grouped per " +
 			"folder; fix by restricting the menu with `folders` or adding the entity to the folder). Known false " +
 			"warnings 'X() is not a DSL host function' for functions from logic/functions/*.dsl remain until the " +
@@ -728,14 +730,14 @@ registerTool(
 		title: "Add a role",
 		description:
 			"PHASE 5: Add a role to security/roles.json. Roles are namespaced (e.g. 'crm.admin'). Rights are " +
-			"S/I/U/D/C for entities, E for actions/reports/SPs (which use a COLON prefix). 'folder:<code>' keys " +
-			"are REFUSED: role-to-folder access is NOT expressible through role rights (the CLI rejects that " +
-			"prefix and no replacement is documented), so never write it — folder access is configured by the " +
-			"tenant administrator unless the platform owners confirm the folder `roles` map. Derive roles from " +
+			"S/I/U/D/C for entities, E for actions/reports/SPs/folders (which use a COLON prefix). A 'folder:<code>' " +
+			'key opens a folder of this module for the role (E only). `grantedTo: "everyone"` makes every ' +
+			"signed-in user hold the role, in the folders it has a 'folder:' right on; such a role must name at " +
+			"least one. Derive roles from " +
 			"the intake's user types — never a generic admin/contributor/viewer taxonomy the user didn't ask for.",
-		inputSchema: { ...roleAddCheckedSchema, ...applyInput },
+		inputSchema: { ...roleAddSchema, ...applyInput },
 	},
-	envelope(roleAddChecked),
+	envelope(roleAdd),
 );
 
 registerTool(
@@ -745,10 +747,8 @@ registerTool(
 		description:
 			"PHASE 5 / backtrack: Grant or revoke a single right on a single object for a role. Cheaper than " +
 			"role_add when iterating on the rights matrix, and the correct tool for amending the scaffolded " +
-			"admin role (role_add fails on an existing code). A 'folder:<code>' object is REFUSED when granting: " +
-			"role-to-folder access is NOT expressible through role rights (the CLI rejects the prefix); folder " +
-			"access is configured by the tenant administrator. Revoking '' an existing folder: key is still " +
-			"allowed, for cleanup.",
+			"admin role (role_add fails on an existing code). A 'folder:<code>' object opens a folder of this " +
+			"module for the role ('E' only; the code is the module code for the root, <module>_<child> below).",
 		inputSchema: { ...roleRightSetSchema, ...applyInput },
 	},
 	envelope(roleRightSet),
@@ -760,8 +760,9 @@ registerTool(
 		title: "Add a security folder",
 		description:
 			"PHASE 5 (optional): Add a sub-folder to ui/folders.json. Folders are SECURITY boundaries (row-level " +
-			"filters + per-folder role mappings). Most modules don't need any beyond the root — only use when " +
-			"intake said data must be separated per folder.",
+			"filters; a role opens one with a 'folder:<code>' right). Most modules don't need any beyond the root — " +
+			"only use when intake said data must be separated per folder. `personal: true` makes a folder about " +
+			"the reader (own profile, pay slips): listed in My Work, every entity needs an isCurrentUser rowFilter.",
 		inputSchema: { ...folderAddSchema, ...applyInput },
 	},
 	envelope(folderAdd),
@@ -776,8 +777,9 @@ registerTool(
 			"Address it with `parentPath` + `code` (omit `code` for the root). `addEntities` binds entities to " +
 			"the folder ({entity: {viewName?, quickAdd?, rowFilter?}}, merged into an existing binding) — this " +
 			"is how you satisfy the menu/folder coverage rule; `removeEntities` drops bindings; set " +
-			"label/description/icon/color/inheritSecurity, `unset` removes optional keys. The result is checked " +
-			"against folders.schema.json (no `roles` key exists there — folder access is not expressible). " +
+			"label/description/icon/color/inheritSecurity/personal, `unset` removes optional keys. The result is " +
+			"checked against folders.schema.json (it has no `roles` key: a role opens a folder with a " +
+			"'folder:<code>' right in security/roles.json). " +
 			"Unknown folders/entities, undeclared viewName and no-op calls are refused.",
 		inputSchema: { ...folderModifySchema, ...applyInput },
 	},
