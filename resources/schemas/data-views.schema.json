@@ -59,6 +59,7 @@
 				{ "$ref": "#/$defs/rules/calendar" },
 				{ "$ref": "#/$defs/rules/tree-grid" },
 				{ "$ref": "#/$defs/rules/list" },
+				{ "$ref": "#/$defs/rules/checklist" },
 				{ "$ref": "#/$defs/rules/diagram" },
 				{ "$ref": "#/$defs/rules/matrix" }
 			]
@@ -67,8 +68,10 @@
 		"rules": {
 			"grid": {
 				"if": {
-					"properties": { "viewType": { "const": "grid" } },
-					"required": ["viewType"]
+					"anyOf": [
+						{ "properties": { "viewType": { "const": "grid" } }, "required": ["viewType"] },
+						{ "not": { "required": ["viewType"] } }
+					]
 				},
 				"then": {
 					"properties": {
@@ -200,6 +203,10 @@
 					"type": "array",
 					"description": "Conditional colors: records matching a rule's condition are painted. Later rules override earlier ones. The user can add their own from the grid's gear menu",
 					"items": { "$ref": "#/$defs/colorRule" }
+				},
+				"singleRecord": {
+					"type": "boolean",
+					"description": "Opens the view's single row as its card instead of a list of one. Applies when the view holds exactly one row for its reader; with no row or several it stays the list. For a view a folder's row filter narrows to one record, such as My Profile in a personal folder"
 				}
 			},
 			"additionalProperties": false
@@ -249,6 +256,10 @@
 					"type": "array",
 					"description": "Conditional colors: a card matching a rule's condition is painted. A rule with wholeRow paints the whole card; any other paints the fields of the columns its `when` reads. Later rules override earlier ones. The user can add their own from the gear menu",
 					"items": { "$ref": "#/$defs/colorRule" }
+				},
+				"singleRecord": {
+					"type": "boolean",
+					"description": "Opens the view's single row as its card instead of a list of one. Applies when the view holds exactly one row for its reader; with no row or several it stays the list. For a view a folder's row filter narrows to one record, such as My Profile in a personal folder"
 				}
 			},
 			"additionalProperties": false
@@ -260,6 +271,10 @@
 					"type": "array",
 					"description": "Conditional colors: a card matching a rule's condition is painted. A rule with wholeRow paints the whole card; any other paints the fields of the columns its `when` reads. Later rules override earlier ones. The user can add their own from the gear menu",
 					"items": { "$ref": "#/$defs/colorRule" }
+				},
+				"singleRecord": {
+					"type": "boolean",
+					"description": "Opens the view's single row as its card instead of a list of one. Applies when the view holds exactly one row for its reader; with no row or several it stays the list. For a view a folder's row filter narrows to one record, such as My Profile in a personal folder"
 				}
 			},
 			"additionalProperties": false
@@ -279,6 +294,10 @@
 							}
 						]
 					}
+				},
+				"singleRecord": {
+					"type": "boolean",
+					"description": "Opens the view's single row as its card instead of a list of one. Applies when the view holds exactly one row for its reader; with no row or several it stays the list. For a view a folder's row filter narrows to one record, such as My Profile in a personal folder"
 				}
 			},
 			"additionalProperties": false
@@ -298,6 +317,10 @@
 				"colorField": {
 					"type": "string",
 					"description": "Optional column whose value drives the event pill color. For dropdown/flags columns, colors come from params.options rich form; otherwise a deterministic hash is used."
+				},
+				"singleRecord": {
+					"type": "boolean",
+					"description": "Opens the view's single row as its card instead of a list of one. Applies when the view holds exactly one row for its reader; with no row or several it stays the list. For a view a folder's row filter narrows to one record, such as My Profile in a personal folder"
 				}
 			},
 			"additionalProperties": false
@@ -317,6 +340,10 @@
 				"iconField": {
 					"type": "string",
 					"description": "Field containing a Bootstrap icon class per node"
+				},
+				"singleRecord": {
+					"type": "boolean",
+					"description": "Opens the view's single row as its card instead of a list of one. Applies when the view holds exactly one row for its reader; with no row or several it stays the list. For a view a folder's row filter narrows to one record, such as My Profile in a personal folder"
 				}
 			},
 			"additionalProperties": false
@@ -359,6 +386,10 @@
 				"inlineAdd": {
 					"type": "boolean",
 					"description": "Show an add row in each group (at the top when ungrouped)"
+				},
+				"singleRecord": {
+					"type": "boolean",
+					"description": "Opens the view's single row as its card instead of a list of one. Applies when the view holds exactly one row for its reader; with no row or several it stays the list. For a view a folder's row filter narrows to one record, such as My Profile in a personal folder"
 				}
 			},
 			"additionalProperties": false
@@ -404,6 +435,10 @@
 				"startEditing": {
 					"type": "boolean",
 					"description": "The view opens in edit mode: its cells and title are changed in place, and Save writes them"
+				},
+				"singleRecord": {
+					"type": "boolean",
+					"description": "Opens the view's single row as its card instead of a list of one. Applies when the view holds exactly one row for its reader; with no row or several it stays the list. For a view a folder's row filter narrows to one record, such as My Profile in a personal folder"
 				}
 			},
 			"additionalProperties": false
@@ -439,6 +474,10 @@
 					"type": "array",
 					"items": { "type": "string" },
 					"description": "Group values to hide by default in the diagram"
+				},
+				"singleRecord": {
+					"type": "boolean",
+					"description": "Opens the view's single row as its card instead of a list of one. Applies when the view holds exactly one row for its reader; with no row or several it stays the list. For a view a folder's row filter narrows to one record, such as My Profile in a personal folder"
 				}
 			},
 			"additionalProperties": false
@@ -504,7 +543,11 @@
 						{ "$ref": "#/$defs/matrixDateAxis" }
 					]
 				},
-				"cell": { "$ref": "#/$defs/matrixCellConfig" }
+				"cell": { "$ref": "#/$defs/matrixCellConfig" },
+				"singleRecord": {
+					"type": "boolean",
+					"description": "Opens the view's single row as its card instead of a list of one. Applies when the view holds exactly one row for its reader; with no row or several it stays the list. For a view a folder's row filter narrows to one record, such as My Profile in a personal folder"
+				}
 			},
 			"additionalProperties": false
 		},

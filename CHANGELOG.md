@@ -6,6 +6,14 @@ the release workflow, so committed `package.json` versions are placeholders.
 
 ## Unreleased
 
+## 0.2.74 - 2026-12-21
+
+**The vendored data-view schema declares `viewConfig.singleRecord`, and checks two `viewConfig`s it had been letting through (dForge-core, `@dforge-core/metadata` 0.0.74).** No tool changes.
+
+- `data-views.schema.json`: every view type's `viewConfig` declares `singleRecord`. `references/data-views.md` has documented it since 0.2.73, but no `viewConfig` declared it and each is `additionalProperties: false`, so a view that set it was refused by the editor and by `dforge://schema/data-views` while the installer accepted it.
+- A view that omits `viewType` now has its `viewConfig` checked as a grid's, which is what it is at run time; a `checklist` view's `viewConfig` is checked against `checklistViewConfig` at last — it was declared but never bound to the type. Both were unchecked before, so a wrong key there is refused now where the editor used to stay quiet.
+- The `card-layouts.schema.json` note left open in 0.2.73 is settled: the vendored copy carries the set tab's `hideTitle` default.
+
 ## 0.2.73 - 2026-12-20
 
 **A role opens a folder with `folder:<code>`; `members` becomes `grantedTo`; personal folders and single-record views (dForge-core, `@dforge-core/metadata` 0.0.73).** The tools and the skills no longer call folder access an open platform question.

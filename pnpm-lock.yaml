@@ -170,8 +170,8 @@ importers:
         specifier: ^0.2.60
         version: 0.2.60
       '@dforge-core/metadata':
-        specifier: ^0.0.73
-        version: 0.0.73
+        specifier: ^0.0.74
+        version: 0.0.74
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
@@ -238,8 +238,8 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@dforge-core/metadata@0.0.73':
-    resolution: {integrity: sha512-c2CF2atMcFDAxyu43+tztVJr1aTzoGEdQdnRO6+VrTdMyyQ52xNOE02ayuH8XKjvDNik+dTL9qugAvbVTTbmlw==}
+  '@dforge-core/metadata@0.0.74':
+    resolution: {integrity: sha512-HetCifLGJ2yJAU/cwcMe8VPUA3d/FBDDD19fSo5aHD1nRgmDle2JRD0CGsOZHXi7iHhnrU6UpxKaLwjP+DKSCQ==}
 
   '@emnapi/core@2.0.0-beta.2':
     resolution: {integrity: sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A==}
@@ -1679,7 +1679,7 @@ snapshots:
       '@dforge-core/dforge-cli-win32-arm64': 0.2.60
       '@dforge-core/dforge-cli-win32-x64': 0.2.60
 
-  '@dforge-core/metadata@0.0.73': {}
+  '@dforge-core/metadata@0.0.74': {}
 
   '@emnapi/core@2.0.0-beta.2':
     dependencies:
