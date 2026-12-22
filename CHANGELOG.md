@@ -6,6 +6,13 @@ the release workflow, so committed `package.json` versions are placeholders.
 
 ## Unreleased
 
+## 0.2.76 - 2026-12-22
+
+**`@dforge-core/metadata` 0.0.75 and dforge-cli 0.2.61.**
+
+- `entity.schema.json`: a dropdown option `value` may be a number, for a numeric column; `field-types.md` says so.
+- `dforge_module_validate` / `pack` / `install` run CLI 0.2.61: a bad `logic/webhooks.json` and a ref param assigned whole to a column are refused.
+
 **Phase 0c checks every writer a rule's mechanism does not reach, before the design is confirmed.** `dforge_module_plan` returns new text in the design template, the design items, the gap detection and one semantic check; its inputs and result fields are unchanged. No schema changes.
 
 - `dforge-module-design`: a write-path check runs before the gap scan. For every rule enforced by a trigger, a derived column or a job, it lists the writers of the rows and columns involved (actions, jobs, imports, seed data, `onDelete` `cascade` / `setNull`) and closes each path the mechanism misses with a remedy that reaches it: a synchronous `update` trigger only for an action's own write; a check constraint or the writing script for DSL and job writes; a database constraint or a stated exception for imports and seed data; `restrict` or no `onDelete` for a cascade. A check constraint cannot refuse a delete, so a state-dependent rule on a DSL `delete()` is held by the deleting script.

@@ -610,7 +610,7 @@
 										"type": "object",
 										"required": ["value"],
 										"properties": {
-											"value": { "type": "string" },
+											"value": { "type": ["string", "number"], "description": "The stored value. A number for a dropdown over a numeric column (`dbDatatype` int/numeric, `baseDatatypeCd` number): a 1-5 score, a level. Verified to render and save as a number." },
 											"label": { "type": "string", "description": "Display text. Optional — the runtime falls back to `value` when omitted (column.ts: label = o.label ?? value)." },
 											"icon": { "type": "string" },
 											"color": { "type": "string" }

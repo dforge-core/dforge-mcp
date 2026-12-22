@@ -25,7 +25,7 @@ Source of truth: `server/database/system-modules/metadata/seed-data/field_types.
 | `markdown` | `string` | Markdown editor (Write/Preview tabs), rendered sanitized. | `text` | — |
 | `richtext` | `string` | Rich text WYSIWYG editor, stores sanitized HTML. | `text` | — |
 | `code` | `string` | Code editor (CodeMirror, dForge DSL grammar). | `text` | `defaultLines` |
-| `dropdown` | `string` | Fixed list of options. | `varchar` | `options: ["a","b",…]` or `[{value,label,icon,color}]`; `path: {steps, final?}` shows it as a path of steps (below) |
+| `dropdown` | `string` | Fixed list of options. | `varchar` | `options: ["a","b",…]` or `[{value,label,icon,color}]`; `path: {steps, final?}` shows it as a path of steps (below); on a numeric column (`dbDatatype` int, `baseDatatypeCd` `number`) option `value` may be a number (verified with `style: "buttons"`) |
 | `flags` | `string` | Multiple checkboxes with letter flags. | `varchar` | `optionSets`, `style: "buttons"` |
 | `tags` | `string` | Free-form comma-separated tag list. | `varchar` or `text` | `options` (optional suggestions) |
 | `color` | `string` | Color picker. | `varchar(20)` | — |
