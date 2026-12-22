@@ -72,9 +72,9 @@ Total FKs: <N>
 <who sees which records — per role/persona and entity, INCLUDING child records (do they follow the parent's visibility?) and how people bind to departments/roles/teams (which field or table links a user to a department)>
 
 ## Rules & Constraints
-| Rule (spec statement id if any) | Mechanism | Where |
-|---|---|---|
-| <rule> | CHECK constraint / trigger / action body / canExecute (own-record fields only) / text only | <entity.field or action> |
+| Rule (spec statement id if any) | Mechanism | Where | Write paths |
+|---|---|---|---|
+| <rule> | CHECK constraint / trigger / action body / canExecute (own-record fields only) / text only | <entity.field or action> | <paths it holds on: user edit / action's own write / DSL write / job / import / seed / delete, cascade; for each path the mechanism misses: what covers it, or "exception: <why>"> |
 
 ## Notifications
 | Event | Recipient | Channel | Text |

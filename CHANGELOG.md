@@ -6,6 +6,12 @@ the release workflow, so committed `package.json` versions are placeholders.
 
 ## Unreleased
 
+**Phase 0c checks every writer a rule's mechanism does not reach, before the design is confirmed.** `dforge_module_plan` returns new text in the design template, the design items, the gap detection and one semantic check; its inputs and result fields are unchanged. No schema changes.
+
+- `dforge-module-design`: a write-path check runs before the gap scan. For every rule enforced by a trigger, a derived column or a job, it lists the writers of the rows and columns involved (actions, jobs, imports, seed data, `onDelete` `cascade` / `setNull`) and closes each path the mechanism misses with a remedy that reaches it: a synchronous `update` trigger only for an action's own write; a check constraint or the writing script for DSL and job writes; a database constraint or a stated exception for imports and seed data; `restrict` or no `onDelete` for a cascade. A check constraint cannot refuse a delete, so a state-dependent rule on a DSL `delete()` is held by the deleting script.
+- `dforge_module_plan`: the `DESIGN.md` template's Rules & Constraints table has a Write paths column, design item 8b asks for the paths, and `gapDetection` starts with the write-path check.
+- `dforge_module_plan` `validate`: the semantic check on rule enforcement also asks whether each writer the mechanism does not reach is covered by another stated mechanism or is a deliberate, stated exception. A `DESIGN.md` written from the older three-column table has to name its write paths to pass it.
+
 ## 0.2.75 - 2026-12-22
 
 **The design skill reads the platform references for the mechanisms it chooses, and the references state limits that were only in dForge-core.** One tool change: `dforge_module_plan` `check` returns `serverVersion`. No schema changes.

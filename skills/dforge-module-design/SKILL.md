@@ -44,7 +44,7 @@ re-derive them from memory.
 |---|---|---|
 | **0a** Identity | Ask the 5 returned questions, ONE at a time | `write_identity` with `apply: true` (the tool writes `CLAUDE.md`; without `apply` write the returned file yourself before the next call) |
 | **0b** Intake | Ask the returned questions in free-form prose; write `docs/REQUIREMENTS.md` to disk; get an explicit YES | `write_requirements { userConfirmed: true }` |
-| **0c** Design | Draft `docs/DESIGN.md` from the returned `designTemplate` covering all 8 `designItems`; run the gap scan; write to disk; get an explicit YES | `write_design { userConfirmed: true }` |
+| **0c** Design | Draft `docs/DESIGN.md` from the returned `designTemplate` covering all 8 `designItems`; run the write-path check, then the gap scan; write to disk; get an explicit YES | `write_design { userConfirmed: true }` |
 | **0d** Validate | `validate` (structural) → evaluate the returned `semanticChecks` against the docs → `validate` again with `checkResults` | unlocks `readyToScaffold: true` |
 
 After every user answer: **restate what you understood and confirm** before
@@ -180,9 +180,46 @@ dforge-mcp, not worked around in the module).
 - What context a stored-procedure dataset gets: `reports.md`.
 - What the server checks on params: `action-dsl.md` § `params:`.
 
+## 0c write-path check (run before the gap scan)
+
+For every rule enforced by a trigger, a derived column or a job, do this on paper:
+
+1. List every writer of the rows and columns the rule depends on: each action and job
+   that writes or deletes them, imports, seed data, and each reference on the entity
+   with `onDelete: "cascade"` or `"setNull"`.
+2. For each, ask whether the rule's mechanism fires on **that** write
+   (`action-dsl.md` § Write paths): a `before_update` trigger does not fire on an
+   action's own `[field] = value`. No trigger at all is raised by a DSL `insert()` /
+   `update()` / `delete()` on another record, a job write, an import, seed data, or
+   the rows a foreign key removes (`cascade`) or clears (`setNull`) when a parent is
+   deleted.
+3. Where it does not fire, close that path with a mechanism that reaches it. Which
+   one depends on the path:
+   - **An action's own write**: a synchronous (`async: false`) `update` trigger (it
+     fires here, and only on updates, never on an insert), a check constraint, or the
+     action body itself.
+   - **A DSL `insert()` / `update()` on another record, or a job write**: no trigger
+     helps. A check constraint, or the writing script enforces the rule itself
+     (shared through a function library).
+   - **A DSL `delete()`, from an action or a job**: no trigger helps, and a check
+     constraint cannot refuse a delete. A referential rule is held by the foreign key
+     (`onDelete` off or `restrict`); a state-dependent rule ("an approved request
+     cannot be deleted") only by the deleting script itself.
+   - **An import or seed data**: there is no script. A check constraint (or unique /
+     NOT NULL / foreign key), or the rule is a stated, deliberate exception on that
+     path.
+   - **A cascade or `setNull` that goes around a rule**: leave `onDelete` off or set
+     `restrict` (§ Deletion is a write path too).
+
+   Record, per rule, the paths and the mechanism that covers each in Rules &
+   Constraints.
+
+A derived value written by a trigger and also by a job needs the job to call the same
+function directly.
+
 ## 0c design — the gap detection pass
 
-After drafting, run the gap detection the tool lists, and add a **Gaps &
+After drafting and the write-path check above, run the gap detection the tool lists, and add a **Gaps &
 Proposals** section for each finding. **All gaps must be resolved before 0d.**
 The scan covers: FK optionality, status recovery paths, boolean-that-should-be-a-
 status, set aggregation risk, deep navigation (2+ FK hops), self-referential FKs,
@@ -212,8 +249,12 @@ check is warn-level, but Phase 3-5 read them):
 
 - **Visibility** — who sees which entities / columns / views (feeds views, entity views, folders).
 - **Rules & Constraints** — every business rule, each with the **enforcing mechanism**
-  (check constraint, unique, required flag, `canExecute`, action refusal, trigger, ...).
-  A rule with no mechanism is a gap.
+  (check constraint, unique, required flag, `canExecute`, action refusal, trigger, ...)
+  **and the write paths it holds on**, from the list in `action-dsl.md` § Write paths: a
+  user edit (card, grid, REST), an action's own write, a DSL write to another record, a
+  job, an import, seed data, and deletes including foreign-key cascades. A rule with no
+  mechanism is a gap, and so is a rule with a write path that nothing covers and the
+  design does not state as an exception.
 - **Notifications** — what notifies whom, on what event (feeds triggers / jobs / actions).
 - **Permissions Matrix** — role x object rights, derived from `## Access Needs` (feeds Phase 5).
   One table `| Role | Object | Rights | Statements |`: Role = the full code the role
@@ -255,6 +296,10 @@ check is warn-level, but Phase 3-5 read them):
 `docs/VALIDATION.md` / `readyToScaffold: true` certifies only that the **design
 documents are internally consistent**. It runs *before* scaffolding and inspects
 no entity / UI / security / DSL file.
+
+`validate` also cannot see whether a trigger fires on an action's or a job's write:
+when you evaluate the returned `semanticChecks`, re-run the 0c write-path check against
+the final docs.
 
 Artifact correctness is enforced by `dforge_module_validate` and by the platform
 at install. **A green VALIDATION.md is not a signal that the module will

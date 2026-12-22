@@ -217,12 +217,17 @@ function handleCheck(root: string): PlanResult {
 				"8. Special behaviors (soft-delete, sorting, webhooks, print templates)",
 				"8a. Visibility (who sees which records, child records, how people bind to departments/roles)",
 				"8b. Rules & Constraints (each rule with its enforcing MECHANISM: CHECK / trigger / action body / " +
-					"canExecute own-record fields / text only)",
+					"canExecute own-record fields / text only, and the WRITE PATHS it holds on: user edit / action's " +
+					"own write / DSL write / job / import / seed / delete and cascade)",
 				"8c. Notifications (event -> recipient -> channel -> text)",
 				"8d. Permissions Matrix (every role x entity and action, every report; person-run actions need an E row)",
 			],
 			gapDetection:
-				"After drafting: run gap detection pass (FK optionality, status recovery, boolean-to-status smell, " +
+				"After drafting: first run the write-path check — for every rule enforced by a trigger, a derived " +
+				"column or a job, list every writer of its rows and columns (actions, jobs, imports, seed data, " +
+				"onDelete cascade/setNull) and cover each one the mechanism does not reach (check constraint, the " +
+				"writing script itself, onDelete restrict) or state it as a deliberate exception. Then run gap " +
+				"detection pass (FK optionality, status recovery, boolean-to-status smell, " +
 				"set aggregation risk, deep navigation, self-referential FK, security coverage, seed data circular " +
 				"refs). Add a 'Gaps & Proposals' section for each issue found. ALL gaps must be resolved before " +
 				"Phase 0d.",

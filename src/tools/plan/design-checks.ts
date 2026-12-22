@@ -67,7 +67,14 @@ const SEMANTIC_CHECK_DESCRIPTIONS = [
 		description:
 			"Does every business rule in REQUIREMENTS.md appear in DESIGN.md Rules & Constraints with the " +
 			"mechanism that enforces it (CHECK constraint / trigger / action body / canExecute on own-record " +
-			"fields / text only) — and is 'text only' a deliberate, stated choice?",
+			"fields / text only) — and is 'text only' a deliberate, stated choice? For each rule enforced by a " +
+			"trigger, a derived column or a job: does DESIGN.md name the write paths it holds on, and is every " +
+			"writer of those rows and columns that the mechanism does not reach (actions, jobs, imports, seed " +
+			"data, foreign-key cascades) either covered by another stated mechanism (a check constraint, the " +
+			"writing script enforcing the rule itself, onDelete restrict) or a stated, deliberate exception? " +
+			"Reach: a before_update trigger does not fire on an action's own write; a DSL " +
+			"insert()/update()/delete() on another record, every job write, an import, seed data and the rows an " +
+			"onDelete cascade removes or setNull clears fire no trigger.",
 	},
 	{
 		name: "Notification coverage",
