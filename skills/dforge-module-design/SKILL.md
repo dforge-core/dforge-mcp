@@ -17,6 +17,27 @@ re-derive them from memory.
 > `dforge_module_plan({ action: "check", moduleDir })` reported a Phase 0
 > `currentPhase`. If you haven't made that call yet, make it now.
 
+> **When a reference and a tool disagree, find out which side is behind.** The
+> installed skills are a copy (`~/.claude/skills`) that carries no version and is not
+> checked against the server at runtime. A reference that contradicts what a tool
+> returns, or names a limit the tool does not have, has three possible causes:
+> - **The MCP server is behind.** Check this first: `dforge_module_plan({ action: "check", moduleDir })`
+>   returns `serverVersion`; compare it with `npm view @dforge-core/dforge-mcp version`. No
+>   `serverVersion` in the answer means a server older than 0.2.75. If the published
+>   version is newer, the user upgrades the server, then reinstalls the skills from
+>   it. Until then the installed skills may be the newer side, so do not overwrite them.
+> - **The server is current and the skills copy is behind** (the usual case after an
+>   upgrade). Compare the reference with the server's own copy
+>   (`dforge://reference/<name>`). A difference then means the installed copy is the old
+>   one: ask the user to run `npx -y -p @dforge-core/dforge-mcp dforge-install-skills`.
+> - **The server is current, both copies match, and the reference is still wrong.** That
+>   is a docs defect: mark the point **unverified** in Gaps & Proposals and tell the user
+>   (see *No "to confirm in Phase N"* below).
+>
+> A feature the target tenant refuses although the tools accept it is a third version,
+> the platform's: a reference names the platform version a feature needs where it
+> matters. Do not ask for a reinstall before knowing which of these it is.
+
 ## The loop
 
 | Sub-phase | You do | Then call |
@@ -113,6 +134,51 @@ Run before writing `REQUIREMENTS.md`. Surface each finding inline as
 - **Integration codes** — the exact `module.entity` codes for anything external.
 - **Implied-but-unnamed entities.**
 - **Reference-number scale** → does it need a number sequence?
+
+## 0c design — every mechanism comes from the references
+
+The design is where the platform mechanisms are chosen: a trigger or an action, a
+check constraint or a refusal, which role and folder, a report or a data view. Each
+choice is a claim about the platform, and a wrong one is the most expensive backtrack
+there is. So the design skill **does** need the platform detail, for the mechanisms it
+picks: before a mechanism goes into `DESIGN.md`, read its reference.
+
+| The design uses | Read |
+|---|---|
+| a trigger (`before_*`, `insert`/`update`, `async`) | `action-dsl.md` § Write paths and § Before-write triggers; `dforge://schema/triggers` |
+| an action or a job writing other records | `action-dsl.md` § Data operations, § Atomicity; `jobs.md` |
+| `canExecute` | `action-dsl.md` § `canExecute:` |
+| roles, folders, a role granted to everyone, row filters, entity views | `security.md`, `filters.md`, `patterns/own-card-role.md` |
+| a column only scripts may write | `flags.md` (`E`, and the two insert exceptions) |
+| a formula or a total over children | `formulas.md`, `column-types.md` |
+| a report, a stored procedure, report rights | `reports.md`, `queries.md`, `manifest.md` § Feature opt-ins |
+| a data view, kanban, matrix | `data-views.md` |
+| seed data, translated values | `translations.md` |
+| a notification | `action-dsl.md` § Messaging |
+| a setting | `settings.md` |
+
+**Write paths.** A rule holds only on the write paths its mechanism reaches: a grid or
+API edit, an action's own write, or a DSL / job / import / seed write, and deletes
+(including the ones a foreign key cascades). Read `action-dsl.md` § Write paths and name
+the paths for every rule in Rules & Constraints. A rule that must hold on a DSL or job
+write is a database constraint, or every script that writes the column says how it
+enforces it.
+
+**No "to confirm in Phase N" for what a reference answers.** When no reference
+answers: if the dForge-core source is at hand, read it and cite `file:line` in the
+design; otherwise mark the point **unverified** in Gaps & Proposals, do not promise it
+to the user, and tell them the reference is missing it (a docs gap, to be fixed in
+dforge-mcp, not worked around in the module).
+
+**Facts that most often break a design** — read the section named, do not work from this list:
+- Which writes skip `before_*` triggers, or all triggers: `action-dsl.md` § Write paths.
+- What a role granted to everyone can and cannot be given: `security.md` § A role everyone holds.
+- When `report:` rights are checked at all: `security.md` § A role everyone holds (the feature itself: `manifest.md` § Feature opt-ins).
+- When a column without `E` still takes the caller's value: `flags.md` (`E`).
+- Which texts can be translated (seed rows cannot): `translations.md`.
+- What `notify()` can address and translate: `action-dsl.md` § Messaging.
+- What context a stored-procedure dataset gets: `reports.md`.
+- What the server checks on params: `action-dsl.md` § `params:`.
 
 ## 0c design — the gap detection pass
 

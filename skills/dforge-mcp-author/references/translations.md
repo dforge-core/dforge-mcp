@@ -228,6 +228,10 @@ The text an action passes to `info()`, `warn()`, `error()` or `exit()` is the ba
 - A link label must be data (a record number), not a word: links are placed after translation.
 - **Opt-in, never mandatory.** With `supportedLocales`, install and `dforge_module_validate` warn about untranslated and joined messages; both always warn about `messages` entries no script uses (an English wording change leaves one behind) and about placeholders with no value. `dforge_translation_sync` adds every fixed message text to the non-English files.
 
+### Seed data rows are NOT translated
+
+Translation files cover definitions (labels, options, domains, messages, reports, settings), not data. A seed row's text is stored once, as written, and `dforge_translation_sync` does not list it. A fixed list whose labels must be translated (a 1–5 scale, a category list) is a dropdown or a column domain with option labels, not a seeded lookup entity.
+
 ### Roles ARE translated — and completeness is enforced
 
 Role labels are **required and localized** (this changed — older docs said roles were skipped; they are not). `SecurityRegistrar` gives every role a `res_id`, so `TranslationRegistrar` wires the role label exactly like entities/views/menus:

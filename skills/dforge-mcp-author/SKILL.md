@@ -21,8 +21,8 @@ decisions, the row copy and the print forms, with a Python toolkit for the mecha
 half. It produces modules this skill set then validates and installs.
 
 **Why split:** each stage needs a different half of the knowledge base. Phase 0
-needs none of the field-type/DSL detail; Phase 6 needs none of the intake
-guardrails. Loading only the active stage is what keeps a full module build
+reads the platform references only for the mechanisms its design chooses, not
+the whole field-type/DSL detail; Phase 6 needs none of the intake guardrails. Loading only the active stage is what keeps a full module build
 inside one context window.
 
 ## Do this first, every session

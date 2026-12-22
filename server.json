@@ -7,12 +7,12 @@
     "url": "https://github.com/dforge-core/dforge-mcp",
     "source": "github"
   },
-  "version": "0.2.74",
+  "version": "0.2.75",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@dforge-core/dforge-mcp",
-      "version": "0.2.74",
+      "version": "0.2.75",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

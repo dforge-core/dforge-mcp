@@ -24,6 +24,7 @@ pack and install refuse the folder.
 }
 ```
 
+- **Actions and guarded reports need an assigned role.** A role granted to everyone gives entity and folder rights only; its `action:` / `report:` / `sp:` grants count only for a user the role is also assigned to (`security.md` § A role everyone holds). The installing user is assigned every role, so test as another user. Self-service reading and editing work through it; a button on the card needs an ordinary role, and so does a report with a stored-procedure dataset, one in a module with `report-security`, or one listed in the record's report menu.
 - **The reader opens it without an admin:** a role with `"grantedTo": "everyone"` and `"folder:<code>": "E"` (the code is
   `<module>_<child>`, see `references/security.md`), plus the entity rights (`"payslip": "S"`, `"leave_request": "SIU"`).
 - **A view of one record:** `"viewConfig": { "singleRecord": true }` on a "My Profile" data view opens the reader's one row as its

@@ -218,7 +218,7 @@ https://cdn.jsdelivr.net/npm/@dforge-core/dforge-mcp@latest/resources/schemas/<n
 
 ## Claude Skills — router + stage skills
 
-Authoring guidance ships as a router plus stage skills, split by lifecycle stage. Each stage needs a different half of the knowledge base — Phase 0 needs none of the field-type/DSL detail, Phase 6 needs none of the intake guardrails — so loading only the active stage is what keeps a full module build inside one context window.
+Authoring guidance ships as a router plus stage skills, split by lifecycle stage. Each stage needs a different half of the knowledge base — Phase 6 needs none of the intake guardrails, and Phase 0 reads the platform references only for the mechanisms its design chooses (triggers, roles, reports, ...), not the whole field-type/DSL detail — so loading only the active stage is what keeps a full module build inside one context window.
 
 | Skill | Phases | Owns |
 |---|---|---|

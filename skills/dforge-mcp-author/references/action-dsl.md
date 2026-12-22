@@ -63,7 +63,7 @@ A `ref` names the entity by its code, qualified as `module.entity` for another m
 
 A `date` / `datetime` param takes `range=true` (and `presets=[thisMonth, lastMonth]`) to hold a whole period: `closed: date required "Closed" range=true presets=[thisMonth,lastMonth]`. The script reads `params[closed].from` and `params[closed].to`, already worked out on the caller's day (a span never reaches it); a period left empty, or a call with no `params` at all, reads as null. Install refuses `range` on any other type and an unknown span.
 
-A param declared with a text field type (`text`, `textarea`, ...) stays a string whatever JSON type the client sent: `007` keeps its zeros, and a barcode compares to a text column without a cast. No `'' + params[x]` workaround is needed. Every other param is unwrapped as before.
+A text param has **no maximum length**: on `action.execute` the server checks `required`, `min` / `max` and the shape of a period, and nothing about length, and neither does the dialog. An unknown key such as `maxLength=50` installs and is ignored, so a limit (to fit a column, say) is checked in `execute:` with `error()`. A param declared with a text field type (`text`, `textarea`, ...) stays a string whatever JSON type the client sent: `007` keeps its zeros, and a barcode compares to a text column without a cast. No `'' + params[x]` workaround is needed. Every other param is unwrapped as before. Both the checks and the string rule apply to `action.execute` only: a trigger's `actionParams` and a scheduled job's `params` are not checked, and a digits-only string there (`"007"`) reaches the script as a number.
 
 Access in execute block: `params[param_name]` (bracket syntax, NOT dot syntax).
 
@@ -109,7 +109,8 @@ A formula expression (same grammar as formula columns) that evaluates to true/fa
 button is **enabled** — the action stays in the toolbar either way, greyed out
 rather than hidden. `action.execute` evaluates it again server-side over every
 targeted record, before any write, and refuses the call with
-`ACTION_EXECUTION_FAIL` when a record is in the wrong state. So it is a real gate,
+`ACTION_NOT_AVAILABLE` when a record is in the wrong state (`ACTION_EXECUTION_FAIL`
+before platform 1.29.0, with the same English text). So it is a real gate,
 not a UI hint — a caller hitting the API directly cannot approve an
 already-rejected record.
 
@@ -125,7 +126,7 @@ Two consequences worth designing around:
   `BETWEEN`, formula functions, a bare boolean field, `[ref].[col]`
   navigation — is computed in SQL over the record, by the same translator as formula
   columns (chained hops are followed up to a depth cap; a null ref gives `NULL`, which
-  counts as not true). A condition the server cannot evaluate (`$[setting]` references, set
+  counts as not true). A condition the server cannot evaluate (set
   aggregates `SUM` / `COUNT` / `AVG`, an unknown function name, a typo included)
   **refuses the action** with `ACTION_EXECUTION_FAIL` ("cannot be evaluated by the
   server") instead of allowing it. A `NULL` result counts as not true.
@@ -136,12 +137,20 @@ Two consequences worth designing around:
   (`[ref].target`), on **`SUM` / `COUNT` / `AVG`** (deliberately not formula
   functions — counting is a Generated `G` column's job) and on **any name it does
   not know, a typo included** (install refuses the last two, see below).
-- **`$[setting]` references** are supported on current platforms: the server evaluates
-  them for the folder the call runs in (nearest folder, then the module default) and the
-  client reads the same loaded value, so `[amount] > $[limit_high]` hides the button and
-  the server refuses with `ACTION_NOT_AVAILABLE`. A setting that is unset (or an object/list)
-  reads as NULL, so the comparison is false and the action is refused. Older platforms
-  refuse the install; there read the setting in `execute:` with `getSetting()` and `error()`.
+- **`$[setting]` references** are supported from platform 1.29.2: the server evaluates
+  them for the folder the call runs in (nearest folder, then the module default), so with
+  `[amount] > $[limit_high]` the server refuses with `ACTION_NOT_AVAILABLE`. A setting that
+  is unset reads as NULL, so the comparison is false and the action is refused; one holding
+  an object or a list refuses the action as a condition the server cannot evaluate.
+  **The button may disagree.** The client reads the setting from the folder's settings it
+  has already loaded, and it loads them only for an entity with a formula column that reads
+  a `$[setting]` (or after the user opened a settings page); otherwise it reads null and the
+  button state can be wrong. The server's answer on execute is exact either way, so say
+  why in `execute:` with `error()` when the button matters. A call that names no record
+  (a batch action run on nothing) evaluates no `canExecute`, so a record-free condition
+  such as `$[max_batch] > 0` is not enforced there: check it in `execute:`. Platforms
+  1.28.12 to 1.29.1 refuse the install (earlier ones do not evaluate it at all); there
+  read the setting in `execute:` with `getSetting()` and `error()`.
 - **`TODAY()`** names the requester's calendar day on the server too (their time
   zone: the request's, else the user profile's, else the workspace's, else UTC; a profile zone of
   `UTC` counts as unset). The button is evaluated in the browser and is meant to name the same
@@ -150,14 +159,19 @@ Two consequences worth designing around:
   or an unknown function name (a typo included), since the server could never run
   the action. Count children in `execute:` instead (and read settings there too on a
   platform without `$[setting]` in `canExecute`).
+- **A `canExecute` that does not parse is no gate at all.** Install does not refuse a
+  syntax error (an unbalanced bracket, a stray operator): it logs a warning and stores no
+  condition, so the button is always enabled and `action.execute` runs the action for any
+  record. Read the install log for `canExecute formula parse error`, and test the refusal
+  on a record in the wrong state.
 
 | construct | client | server |
 |---|---|---|
 | comparisons between fields and literals, `AND` / `OR` / `NOT`, bare `true` / `false` | evaluates | evaluates |
 | arithmetic, `IN`, `BETWEEN`, formula functions, bare boolean field | evaluates | evaluates (SQL) |
 | `[ref].[col]` navigation | **throws, button enabled** | evaluates (SQL) |
-| `SUM` / `COUNT` / `AVG`, unknown function (a typo included) | **throws, button enabled** | **refused at install**; if one is already installed, `action.execute` refuses it |
-| `$[setting]` references | evaluates as null | **refused at install**; if already installed, `action.execute` refuses it |
+| `SUM` / `COUNT` / `AVG`, unknown function (a typo included) | **throws, button enabled** | **refused at install**; if one is already installed, `action.execute` refuses it when the result depends on that part |
+| `$[setting]` references | evaluates the folder's value if the settings are loaded, else reads null | evaluates for the folder the call runs in; platforms before 1.29.2 refuse the install |
 
 Both evaluators agreeing is the healthy shape; the one to design around is a
 construct the client throws on, which leaves a button that is enabled and then
@@ -313,6 +327,74 @@ execute:
 - **Concurrency.** On an entity with a `before_update` trigger, an update without its own `xmin` is guarded by the version the trigger read: a concurrent change to the row is a CONFLICT and the caller refreshes. A bridge module's extension columns are not covered by that version; a write that changes only them, in a transaction, takes the row's lock. A record the trigger cannot read (gone, or outside the folder's filter) refuses the update.
 - **A bridge's trigger on a host entity** may veto the host's write, as a mandatory extension column does; the action's `entityCode` must equal the trigger's `entity` and must not be `executionMode: "batch"`.
 
+### Write paths — which writes reach which triggers and constraints
+
+A record is written on three kinds of path, and a rule holds only on the paths its
+mechanism reaches. A design names the paths for every rule (the design skill asks for
+it in Rules & Constraints).
+
+| Path | `before_insert` / `before_update` | `insert` / `update` / `status_change` / `delete` / `any` triggers | check / unique / NOT NULL / foreign key |
+|---|---|---|---|
+| `data.insert` / `data.update` / `data.delete`: card, grid, kanban drag, bulk update, REST | yes (there is no `before_delete`) | yes | yes |
+| an action's own `[field] = value` on the record it runs on | **no** | yes | yes |
+| DSL `insert()` / `update()` / `delete()` on other records, every job write, an import, seed data | **no** | **no** | yes |
+
+#### Deletion is a write path too
+
+A rule about deleting ("an approved request cannot be deleted") names its paths like any
+other. `data.delete` raises the `delete` and `any`
+events; a `delete` trigger with `"async": false` runs in the delete's transaction, after the
+row is gone; it reads the removed row as `[field]` (`old[field]` holds the same
+values), and `error()` rolls the delete back. A DSL `delete()`
+raises nothing, and neither do the child rows a foreign key changes in the
+database: the rows `"onDelete": "cascade"` removes, and the rows whose reference
+`"onDelete": "setNull"` clears. Only the record named in the call raises the event.
+
+Three kinds of delete rule, with different reach:
+- **Referential** ("a customer with orders cannot be deleted"). The foreign key holds it
+  on every path: with `onDelete` omitted (`noAction`, the default) or `restrict`, the
+  database refuses the parent's delete while a child row exists. It says nothing about a
+  record no row references, and it exists only when the referenced entity is installed:
+  a reference to an entity of a module that is absent creates no foreign key.
+- **State-dependent** ("an approved request cannot be deleted"). No constraint expresses
+  it: a foreign key does not look at the row's own status.
+  - **What holds it, and where.** A `delete` trigger with `"async": false` and a withheld
+    `D` right hold it on `data.delete` only. A script's `delete()` checks no entity rights
+    and raises no event, so every script that deletes the entity checks the state itself.
+    Say so in the design, and list those scripts.
+  - **A cascade goes around all of it.** Deleting a parent that this entity references
+    with `"onDelete": "cascade"` removes the row in the database, with no trigger, no
+    right and no script in the way. `"onDelete": "setNull"` goes around a rule about the
+    reference itself ("a child keeps its parent") the same way: the database clears the
+    column, and no `update` trigger sees it.
+  - **So close those references.** List every reference on the protected entity that has
+    `onDelete: "cascade"` (or `setNull`, for a rule about the reference), and leave
+    `onDelete` off there (`noAction`) or set `restrict`: the database then refuses the
+    parent's delete while a row exists, also when that delete is itself a cascade from
+    higher up.
+  - **`restrict` or `noAction`.** Prefer `restrict` when another cascade could remove the
+    same row in that delete: `noAction` is checked when the statement ends and passes if
+    the row is already gone, `restrict` refuses at once.
+  - **The cost.** This blocks on **any** child, protected or not. To let a parent go with
+    its unprotected children, give the parent an action that checks them, deletes them,
+    then deletes the parent.
+  - **Do not keep the cascade and check the children in a `delete` trigger on the
+    parent.** The trigger runs after the `DELETE`, when the cascade has already removed
+    them: the check finds none and lets the delete through.
+- **Posted through a register** ("a posted invoice cannot be deleted", with an `A` / `L`
+  posting column). Nothing to design: the platform generates a database guard that
+  refuses to delete a posted document on every path, scripts and cascades included
+  (`registers.md`). A plain status column named "posted" has no such guard and is
+  state-dependent.
+
+A rule that must hold on the third kind is a database constraint, or every script that
+writes the column enforces it itself. Every trigger other than `before_*` (`insert`,
+`update`, `status_change`, `delete`, `any`) is async unless it says `"async": false`, so
+one that refuses a write, or whose own write must commit or roll back with the user's,
+must say so. A `before_*` trigger is always synchronous. `status_change` is raised by an
+update only, and `data.insert` into an entity with no primary key raises no `insert`
+event (its `before_insert` triggers still run).
+
 ### select() — structured multi-row reads
 
 The read counterpart to `insert()`/`update()`/`delete()`. Entity codes are metadata-validated,
@@ -396,6 +478,7 @@ An analytic filter is the key alone (`{ cost_center: 42 }`) or `{ entity, value 
 | `exit('message'?, 'level'?, values?)` | **Stop the script early without error** — changes made so far are kept. Level `'info'` (default), `'warning'`, `'danger'` or `'success'` styles the message. This is the DSL's early-return: a bare `return` is not valid at the top level of `execute:`. |
 | `notify(userId, 'message')` | Send an in-app notification to a specific user. First arg is a user ID (typically `[owner_id]` or similar). In a single/each-mode action the entry links to the record the action ran on; a batch-mode action has no current record, so the entry has no link. |
 | `notify(userId, 'message', { entity: 'module.entity', recordId, caption? })` | Same, but the entry links to the named record — use it when the recipient works with a different entity than the one the action runs on (a link to the action's own record would open an access error for them). `recordId` is the whole key: a scalar, or an object for a composite key. The link opens in a folder where the recipient can read that entity, resolved per recipient. Options that do not name a record (unknown entity, missing or incomplete key) send the notification **without** a link. A scheduled job's link renders as plain text (a job has no folder). |
+| _notify limits_ | The text is stored as given: it is **not** translated and takes no `{placeholders}` (unlike `error` / `warn` / `info` / `exit`), so build it in the language the recipient reads. There is no recipient form for "everyone holding role X": name the users, for example from a `user` setting or a column. A user id of 0 or null is dropped silently, and so is one that names no user (the script gets no error). |
 
 The message of `error` / `warn` / `info` / `exit` is translatable: it is looked up by its exact English text in the module's `messages` translations (see `dforge://reference/translations`). Put values in `{name}` placeholders filled from `values` — never join them into the string, which leaves no fixed text to translate. `opts` carries record links (`{ links: [...] }`), so `links` is not a placeholder name:
 

@@ -74,6 +74,12 @@ describe("complete_phase ledger", () => {
 		expect(c.ledgerBehind.join(" ")).toMatch(/Phase 1/);
 		expect(c.summary).toMatch(/LEDGER BEHIND/);
 	});
+
+	it("check reports the server version", () => {
+		readyModule();
+		const pkg = JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf8"));
+		expect(plan({ action: "check" }).serverVersion).toBe(pkg.version);
+	});
 });
 
 describe("change iterations", () => {

@@ -12,6 +12,7 @@ import {
 	handleNoteChange,
 } from "./plan/build-phases";
 import { handleValidate } from "./plan/design-checks";
+import { PKG_VERSION } from "../version";
 export { planModuleSchema } from "./plan/types";
 
 // ─── Dispatcher ───────────────────────────────────────────────────────────────
@@ -38,7 +39,8 @@ function dispatch(rawArgs: Args): PlanResult {
 	const root = path.resolve(rawArgs.moduleDir);
 	switch (rawArgs.action) {
 		case "check":
-			return handleCheck(root);
+			// The version lets the agent tell a stale skills copy from a stale server.
+			return { ...handleCheck(root), serverVersion: PKG_VERSION };
 		case "write_identity":
 			return handleWriteIdentity(root, rawArgs);
 		case "write_requirements":

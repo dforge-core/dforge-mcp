@@ -150,6 +150,13 @@ Do not write these; cover them by hand and say so in the module's notes:
 
 - other users: only the signed-in admin runs steps, so rights, row filters, column
   security and `canExecute` for a given role cannot be tested
+  - **A passing test says nothing about a self-service user.** The test's user installed
+    the module, and the installer is assigned every role of it, a role granted to everyone
+    included, so that role's `action:` / `report:` / `sp:` grants count for them. For a
+    user who holds the role only because everyone does, they do not
+    (`references/security.md` § A role everyone holds): the action the test ran is
+    refused. Check every self-service scenario by hand, signed in as a user who has been
+    assigned no role of the module.
 - `print`, `report` as a step, `drain` (so async triggers, background actions and jobs
   cannot be waited for), `settings` on a test, `given` by display name
 - `can`, `message`, `notification`, `email`, `triggerRun`, `setting`, `snapshot`,

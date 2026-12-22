@@ -262,7 +262,7 @@ Reference a parameter with `@param_code` inside a query filter value:
 "filter": { "g": "and", "i": [ { "c": "created_date", "o": "grEq", "v": "@start_date" } ] }
 ```
 
-SP params are passed positionally after the two required system params, in `params` declaration order.
+Only the params the stored procedure declares are passed: each takes its value from the report param of the same name (or an end of a period param, as above), failing that from the dataset's own `params` default, failing that NULL, and the function is called positionally, in the declaration's `params` order, so the function's arguments must be in that order. There are no system params, and no session setting carries the user either. A stored-procedure dataset therefore gets **no user or folder context**: no row filter applies, everyone who can run it sees the same rows, and a "my ..." report cannot be one.
 
 ## Layout
 

@@ -57,6 +57,7 @@ minute  hour  day-of-month  month  day-of-week
 
 Scheduled actions run with **no record bound**. Specifically:
 
+- Every write a job makes is a DSL `insert()` / `update()` / `delete()`, so it runs **no trigger**, `before_*` or otherwise; only database constraints hold. A rule a trigger enforces is not enforced on a job's writes: see `action-dsl.md` § Write paths.
 - `user_id = 0` (system user sentinel)
 - A folder, but no record — see **Folder context** below
 - `notify()` writes to inbox only (no live SSE in Phase 1)

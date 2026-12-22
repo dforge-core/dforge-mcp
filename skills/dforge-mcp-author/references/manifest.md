@@ -117,7 +117,7 @@ They exist for opposite failure modes. A dependency is a hard gate — the modul
 
 | Feature | Effect |
 |---|---|
-| `report-security` | This module's reports require the `E` right on their security object — checked when running or opening a report and when reading or changing its saved presets and panel layouts. Without it, a report is reachable by anyone who can read the underlying data. |
+| `report-security` | This module's reports require the `E` right on their security object — checked when running or opening a report and when reading or changing its saved presets and panel layouts. Without it, a report is reachable by anyone who can read the underlying data; the `report:` right then decides only whether a report attached to an entity is listed in a record's report menu. |
 
 **Adopting one is two releases, in order:**
 

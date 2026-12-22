@@ -1,6 +1,6 @@
 {
 	"name": "@dforge-core/dforge-mcp",
-	"version": "0.2.74",
+	"version": "0.2.75",
 	"description": "MCP server for dForge module authoring. Exposes composable scaffold/patch/validate/pack/install tools and schema resources so AI agents (Claude Code, Cursor, Zed) can create and ship dForge modules.",
 	"mcpName": "io.github.dforge-core/dforge-mcp",
 	"license": "MIT",

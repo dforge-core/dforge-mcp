@@ -261,6 +261,14 @@ stack does; production never does) or the signed-in user is not an instance admi
 that is the environment, not a module defect. Needs CLI 0.2.43 or later. A failing
 scenario is a module defect: fix it, then re-install.
 
+**A role granted to everyone: check it as someone else.** You, the installer, are
+assigned every role of the module, so every action and report works for you, in the
+tests and in the UI alike. A user who holds a `grantedTo: "everyone"` role only because
+everyone does gets its entity and folder rights but not its `action:` / `report:` /
+`sp:` grants (`references/security.md` § A role everyone holds). If the module has
+such a role, run its self-service scenarios signed in as a user who has been assigned
+no role of the module, or ask the user to; the install check alone does not show it.
+
 ## Step 6 — Record and close out
 
 1. `dforge_module_plan({ action: "complete_phase", moduleDir, phase: "6", note: "installed v<x.y.z>", apply: true })` (one call at a time; never parallel).

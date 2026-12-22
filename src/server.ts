@@ -58,17 +58,7 @@ import { makeResult } from "./tools/_helpers";
 import { applyInput } from "./tools/apply";
 import { envelope, toStructured, toolOutputSchema, type PatchArgs } from "./tools/envelope";
 import { resources } from "./resources";
-import { readFileSync } from "node:fs";
-import * as path from "node:path";
-
-const PKG_VERSION: string = (() => {
-	try {
-		return (JSON.parse(readFileSync(path.join(__dirname, "..", "package.json"), "utf8")) as { version: string })
-			.version;
-	} catch {
-		return "0.0.0";
-	}
-})();
+import { PKG_VERSION } from "./version";
 
 /** Small inline icon (data URI) shared by the server, its tools and resources. */
 const ICON_SRC =
