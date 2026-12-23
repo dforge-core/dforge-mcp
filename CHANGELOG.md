@@ -6,6 +6,13 @@ the release workflow, so committed `package.json` versions are placeholders.
 
 ## Unreleased
 
+## 0.2.77 - 2026-12-23
+
+**`@dforge-core/metadata` 0.0.76 and dforge-cli 0.2.62.**
+
+- `reports.schema.json`: a layout panel accepts `listenTo`, the cross-filter from another panel.
+- `dforge_module_install` runs CLI 0.2.62: the audit history records lines removed and links cleared by a delete, and a register report honours `visible: false` in `columnsDef`.
+
 ## 0.2.76 - 2026-12-22
 
 **`@dforge-core/metadata` 0.0.75 and dforge-cli 0.2.61.**

@@ -95,6 +95,16 @@
 					"description": "Dataset code (key in the parent `datasets` map)"
 				},
 				"title": { "type": "string" },
+				"listenTo": {
+					"type": "object",
+					"description": "Cross-filter: this panel is filtered by clicks on another panel (whose `config.clickAction` is `crossFilter`).",
+					"required": ["panelIndex"],
+					"properties": {
+						"panelIndex": { "type": "integer", "minimum": 0, "description": "Index of the source panel in the layout" },
+						"column": { "type": "string", "description": "Column to filter by. Defaults to the clicked column name." }
+					},
+					"additionalProperties": false
+				},
 				"config": {
 					"type": "object",
 					"description": "Viz-type-specific configuration. `kpi` and `chart` are structurally validated (see kpiConfig / chartConfig below); `table`/`pivot`/`tree`/`markdown` accept any object."
