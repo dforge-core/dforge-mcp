@@ -6,6 +6,8 @@ the release workflow, so committed `package.json` versions are placeholders.
 
 ## Unreleased
 
+- `domains.schema.json`: an option `value` may be a number, for a domain over a numeric column (ships with `@dforge-core/metadata` 0.0.77).
+
 ## 0.2.77 - 2026-12-23
 
 **`@dforge-core/metadata` 0.0.76 and dforge-cli 0.2.62.**

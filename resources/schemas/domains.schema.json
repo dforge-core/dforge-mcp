@@ -59,8 +59,8 @@
 										"additionalProperties": false,
 										"properties": {
 											"value": {
-												"type": "string",
-												"description": "The stored code. Never translatable — translations match on it."
+												"type": ["string", "number"],
+												"description": "The stored value: a code, or a number for a domain over a numeric column (a 1-5 score). Never translatable — translations match on it."
 											},
 											"label": { "type": "string" },
 											"icon": { "type": "string" },
