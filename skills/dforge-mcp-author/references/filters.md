@@ -176,7 +176,7 @@ Pre-filter which records appear in a data view:
 }
 ```
 
-A view filter only selects records; a record created from the view does not get the filter's values. To have **+ New** start with them, make the kind an entity alias (`dforge://reference/aliases`), or use a folder's `quickAdd`.
+A view filter only selects records; a record created from the view does not get the filter's values. To have **+ New** start with them, make the kind an entity alias (`dforge://reference/aliases`). A folder's `rowFilter` does not fill a plain equality either, with or without `quickAdd`: the record is refused until the user enters a matching value, and only `isCurrentUser` conditions are filled (core #1871).
 
 ### 3. Report dataset filters
 

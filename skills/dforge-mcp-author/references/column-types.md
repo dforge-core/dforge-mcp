@@ -177,6 +177,8 @@ Do **not** include `dbDatatype` on formula columns (there's no physical storage)
 
 See `formulas.md` for syntax.
 
+**A computed status with translated labels:** use `"fieldTypeCd": "dropdown"` with `"baseDatatypeCd": "string"` and `params.options`, have the formula return the option value (`IF([posted], 'posted', 'draft')`), and translate the options as for any dropdown. A label written as a string literal in a `text` formula is never translated.
+
 ## Query columns (`columnType: "Q"`)
 
 A read-only list of rows a record reads, with no physical column and no `link`: the card shows it beside the sets, and a print form loops it like a set. Declare it in the entity file; the model editor cannot add one. The binding is `params`, one of two sources:
