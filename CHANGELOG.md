@@ -6,6 +6,8 @@ the release workflow, so committed `package.json` versions are placeholders.
 
 ## Unreleased
 
+- `field-types.md`: a column default that reads the record (`[trip].[vehicle_id]`) is filled by the app when a record is created, so a set row can take its parent's values. Needs a platform release with core #1950.
+
 ## 0.2.78 - 2026-12-23
 
 **`@dforge-core/metadata` 0.0.77.**
